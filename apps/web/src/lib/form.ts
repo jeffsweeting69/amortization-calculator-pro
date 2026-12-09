@@ -97,6 +97,16 @@ export interface BaseFormState {
   negAmIncreaseCap: string;
   negAmBalanceCap: string;
   negAmRecastMonths: string;
+  /* Phase 4: housing costs (mortgage calculator) and goals. */
+  /** Annual property tax, percent of the home price. */
+  propertyTaxPercent: string;
+  /** Homeowners insurance, dollars a year. */
+  insuranceAnnual: string;
+  /** PMI, annual percent of the loan; charged only above 80% loan-to-value. */
+  pmiPercent: string;
+  hoaMonthly: string;
+  /** Target payoff date (target payoff calculator). */
+  targetDate: string;
 }
 
 /** What the form holds: raw text as typed, so nothing is lost before validation. */
@@ -153,6 +163,11 @@ export const DEFAULT_FORM: FormState = {
   negAmIncreaseCap: '7.5',
   negAmBalanceCap: '110',
   negAmRecastMonths: '60',
+  propertyTaxPercent: '1.1',
+  insuranceAnnual: '1800',
+  pmiPercent: '0.5',
+  hoaMonthly: '0',
+  targetDate: '',
   recurring: [],
   lumpSums: [],
   rateChanges: [],
@@ -391,6 +406,11 @@ const URL_KEYS: Record<keyof BaseFormState, string> = {
   negAmIncreaseCap: 'ni',
   negAmBalanceCap: 'nb',
   negAmRecastMonths: 'nr',
+  propertyTaxPercent: 'pt',
+  insuranceAnnual: 'hi',
+  pmiPercent: 'pm',
+  hoaMonthly: 'hoa',
+  targetDate: 'td',
 };
 
 /* Lists are packed as items separated by "_", with fields separated by "*": characters URLs keep as-is. */

@@ -167,6 +167,28 @@ close to regular) does not apply to schedules with these structures.
 Reference: 31 Phase 3 golden cases (ids `p3-*`) from the independent Python model, every row to
 the cent, plus a randomized property test over all structures.
 
+## Phase 4 analysis
+
+Every analysis runs loans through `calculateLoan`, so its figures are the single-loan figures.
+
+| Analysis           | Rule                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Net position       | position_k = cash paid at closing + payments 1..k + balance after k - cash received. Extra-payment rows fold into the next scheduled payment.                                                                                                                                                                                                                                      |
+| Break-even         | First k where the challenger's position <= the baseline's; null if never. Lifetime savings = difference of the final positions.                                                                                                                                                                                                                                                    |
+| Loan comparison    | Up to 4 loans. Payment, cash at closing, total interest, total fees, total cost, five-year cost (upfront + 60 payments + balance after 60 - amount financed), balance after five years, APR, payoff date, savings against the most expensive, break-even against loan 1 (only when all loans share a frequency).                                                                   |
+| Refinance          | Current loan = remaining balance over remaining months at the current rate (or the payment given). New amount = balance + cash out + other financed (+ fees, closing costs and points when financed). Financed points = (base + fixed) / (1 - p) x p, so points are p of the whole new loan. Alternatives: shorter term (180 / 120 / term - 60), 360 months, and the rate +/- 0.5. |
+| Housing costs      | Tax (percent of value or dollars a year) / 12, insurance / 12, HOA, other. PMI = loan x rate / 12 while LTV > 80%; removable on request at the first payment with actual balance <= 80% of value; ends automatically at min(first payment where the original scheduled balance <= 78%, midpoint). Total PMI = monthly x min(automatic end, n).                                     |
+| Term for a payment | n = ceil(-ln(1 - P i / A) / ln(1 + i)); the loan is run with that payment and n goes up by one if the final payment would exceed it.                                                                                                                                                                                                                                               |
+| Target payoff      | Binary search on whole cents for a recurring per-payment extra whose payoff is on or before the date.                                                                                                                                                                                                                                                                              |
+| Affordability      | Budget = min(front% x income, back% x income - debts). Housing cost is linear in price; three candidates (with PMI, without PMI, exactly 80% LTV) are solved, the price floored to $100 and stepped down until the cost fits.                                                                                                                                                      |
+| Debt payoff        | Monthly: interest = round-half-up(balance x rate / 1200); pay all minimums; the rest of the budget goes to debts in a fixed order. Avalanche: rate desc, then balance asc. Snowball: balance asc, then rate desc. Paid-off minimums roll forward.                                                                                                                                  |
+| What-if lab        | Each scenario copies the loan and changes extras, rate, term, frequency, or refinances after N years (old rows up to the refinance date joined to a new loan).                                                                                                                                                                                                                     |
+
+Reference: 16 analysis golden cases from `reference/analysis_model.py` (refinance, housing and PMI,
+term, target payoff, affordability, debts), plus property tests (comparison reconciles with
+single-loan runs; avalanche interest <= snowball over 40 random debt sets).
+
 ## Not yet modeled (later phases)
 
-Per-period fees (escrow, PMI), refinancing, multi-loan comparison and debt payoff (Phase 4).
+Escrow account analysis (shortage and surplus), tax deductions, and lender-specific PMI
+cancellation rules beyond the federal Homeowners Protection Act defaults.

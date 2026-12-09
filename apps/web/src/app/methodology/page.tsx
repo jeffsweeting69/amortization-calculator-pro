@@ -117,6 +117,44 @@ export default function MethodologyPage() {
         path you enter, and the calculators show a worst case where caps allow one.
       </p>
 
+      <h2 className={h2}>Comparing, refinancing and housing costs</h2>
+      <ul className="mt-2 list-disc space-y-1 pl-5">
+        <li>
+          <strong>Comparisons</strong> run each loan through the same engine as the single-loan
+          calculator, so every figure matches what that loan shows on its own. Affordability (the
+          payment and cash at closing) is kept apart from the cost of borrowing (interest, fees and
+          APR).
+        </li>
+        <li>
+          <strong>Refinancing</strong> starts from the balance and months you have left, not the
+          original loan. Break-even is the first month in which your total position (cash paid at
+          closing, plus payments made, plus the balance still owed, less any cash received) is no
+          worse with the new loan than with the current one. Financed points are sized so that the
+          points are paid on the whole new loan.
+        </li>
+        <li>
+          <strong>Mortgage costs</strong>: property tax, insurance and HOA dues are added to each
+          payment. PMI is charged while the loan is above 80% of the home&apos;s value; you can ask
+          to remove it once your balance reaches 80%, and it ends on its own when the original
+          schedule reaches 78% (or at the loan&apos;s midpoint, whichever is first).
+        </li>
+        <li>
+          <strong>Target payoff</strong> finds the smallest extra amount, to the cent, that pays the
+          loan off by your date. <strong>Loan term</strong> finds how many payments a given payment
+          needs, with the last payment never larger than the others.
+        </li>
+        <li>
+          <strong>Debt payoff</strong> charges each month&apos;s interest, pays every minimum, then
+          puts the rest of your budget on one debt at a time: the highest rate first (avalanche) or
+          the smallest balance first (snowball). Freed-up minimums roll into the next debt.
+        </li>
+        <li>
+          <strong>Affordability</strong> uses the lower of your front-end limit (housing cost as a
+          share of income) and back-end limit (all debt payments as a share of income), including
+          tax, insurance, PMI and HOA.
+        </li>
+      </ul>
+
       <h2 className={h2}>Accuracy checks on every result</h2>
       <ul className="mt-2 list-disc space-y-1 pl-5">
         <li>Interest, principal and fees add up to every payment.</li>

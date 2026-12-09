@@ -15,7 +15,7 @@ export interface EditorProps {
   onChange: (patch: Partial<FormState>) => void;
 }
 
-function Section({
+export function Section({
   id,
   title,
   intro,
@@ -42,7 +42,7 @@ function Section({
   );
 }
 
-function Text({
+export function Text({
   label,
   name,
   value,
@@ -80,7 +80,7 @@ function Text({
   );
 }
 
-function DateInput({
+export function DateInput({
   label,
   value,
   onChange,
@@ -108,7 +108,7 @@ function DateInput({
   );
 }
 
-function Choice<T extends string>({
+export function Choice<T extends string>({
   legend,
   name,
   value,
@@ -150,7 +150,7 @@ function Choice<T extends string>({
 }
 
 /** Generic editable list: rows of fields with add and remove. */
-function ListEditor<T>({
+export function ListEditor<T>({
   items,
   render,
   onChange,

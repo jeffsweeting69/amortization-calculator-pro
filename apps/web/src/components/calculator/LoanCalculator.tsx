@@ -25,7 +25,19 @@ import {
   StepsEditor,
   type EditorProps,
 } from '@/components/advanced/Editors';
+import {
+  AprNote,
+  DownPaymentTable,
+  FrequencyTable,
+  HousingEditor,
+  HousingResults,
+  InterestPanel,
+  TargetEditor,
+  TargetResult,
+} from '@/components/analysis/WorkspacePanels';
+import { WhatIfLab } from '@/components/analysis/WhatIfLab';
 import { compareScenarios, variantPreset, type AdvancedVariant } from '@/lib/advanced';
+import { addMonths } from '@acp/engine';
 import { errorsByField, structuresInUse, type FormState } from '@/lib/form';
 import { formatMoney } from '@/lib/format';
 import { LoanForm } from './LoanForm';
@@ -49,7 +61,75 @@ const LoanCharts = dynamic(
 );
 
 /** Which calculator page this is. Every page shares the same loan, engine and URL state. */
-export type WorkspaceVariant = 'loan' | 'schedule' | 'extra' | 'reports' | AdvancedVariant;
+export type AnalysisVariant =
+  'mortgage' | 'down-payment' | 'interest' | 'balance' | 'apr' | 'frequency' | 'target' | 'what-if';
+
+export type WorkspaceVariant =
+  'loan' | 'schedule' | 'extra' | 'reports' | AdvancedVariant | AnalysisVariant;
+
+interface PanelContext {
+  form: FormState;
+  result: LoanResult;
+  original: LoanResult | null;
+  wi: string;
+  setWi: (v: string) => void;
+}
+
+/** Phase 4 pages built on the shared workspace: their own inputs and a lead panel of results. */
+const ANALYSIS: Record<
+  AnalysisVariant,
+  {
+    editors: ((p: EditorProps) => ReactNode)[];
+    panel: (c: PanelContext) => ReactNode;
+    preset?: (first: string) => Partial<FormState>;
+    /** Hide the full results below the panel (the what-if lab has its own comparison). */
+    compact?: boolean;
+  }
+> = {
+  mortgage: {
+    editors: [HousingEditor],
+    panel: (c) => <HousingResults form={c.form} result={c.result} original={c.original} />,
+    preset: () => ({ downPayment: '40000' }),
+  },
+  'down-payment': {
+    editors: [HousingEditor],
+    panel: (c) => (
+      <>
+        <DownPaymentTable form={c.form} />
+        <HousingResults form={c.form} result={c.result} original={c.original} />
+      </>
+    ),
+    preset: () => ({ downPayment: '40000' }),
+  },
+  interest: { editors: [], panel: (c) => <InterestPanel result={c.result} /> },
+  balance: {
+    editors: [],
+    panel: (c) => <BalanceLookup key={c.result.summary.numberOfPayments} result={c.result} />,
+  },
+  apr: {
+    editors: [],
+    panel: (c) => (
+      <>
+        <RateComparison result={c.result} />
+        <AprNote result={c.result} />
+      </>
+    ),
+    preset: () => ({ originationFees: '6000' }),
+  },
+  frequency: { editors: [], panel: (c) => <FrequencyTable form={c.form} /> },
+  target: {
+    editors: [TargetEditor],
+    panel: (c) => <TargetResult form={c.form} />,
+    preset: (first) => ({ targetDate: addMonths(first, 12 * 20 - 1) }),
+  },
+  'what-if': {
+    editors: [],
+    panel: (c) => <WhatIfLab form={c.form} packed={c.wi} onChange={c.setWi} />,
+    compact: true,
+  },
+};
+
+const isAnalysis = (v: WorkspaceVariant): v is AnalysisVariant => v in ANALYSIS;
 
 const ADVANCED: Record<
   AdvancedVariant,
@@ -140,9 +220,18 @@ function Collapsible({
 export function LoanCalculator({ variant = 'loan' }: { variant?: WorkspaceVariant }) {
   const withPrepayments = variant !== 'loan';
   const advanced = isAdvanced(variant) ? ADVANCED[variant] : null;
-  const { form, search, scenario, update, reset } = useLoanWorkspace(
+  const analysis = isAnalysis(variant) ? ANALYSIS[variant] : null;
+  const {
+    form,
+    search,
+    scenario,
+    update,
+    reset,
+    extras: urlExtras,
+    setExtra,
+  } = useLoanWorkspace(
     withPrepayments,
-    isAdvanced(variant) ? (first) => variantPreset(variant, first) : undefined,
+    isAdvanced(variant) ? (first) => variantPreset(variant, first) : analysis?.preset,
   );
   const deferred = useDeferredValue(form);
   const scenarios = useMemo(
@@ -168,8 +257,8 @@ export function LoanCalculator({ variant = 'loan' }: { variant?: WorkspaceVarian
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 pb-16 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:pb-0">
       <div className="no-print">
         <LoanForm form={form} errors={errors} onChange={update} />
-        {advanced
-          ? advanced.editors.map((Editor, i) => (
+        {(advanced?.editors ?? analysis?.editors ?? []).length
+          ? (advanced?.editors ?? analysis!.editors).map((Editor, i) => (
               <div key={i} className="mt-5">
                 <Editor form={form} errors={errors} onChange={update} />
               </div>
@@ -250,8 +339,17 @@ export function LoanCalculator({ variant = 'loan' }: { variant?: WorkspaceVarian
             scenarios={
               advanced && scenarios ? (
                 <ScenarioTable title={advanced.compareTitle} columns={scenarios} />
+              ) : analysis ? (
+                analysis.panel({
+                  form: deferred,
+                  result: outcome.result,
+                  original,
+                  wi: urlExtras.wi ?? '',
+                  setWi: (v) => setExtra('wi', v),
+                })
               ) : null
             }
+            compact={analysis?.compact ?? false}
             variant={variant}
             result={outcome.result}
             original={original}
@@ -265,12 +363,14 @@ export function LoanCalculator({ variant = 'loan' }: { variant?: WorkspaceVarian
 
 function Results({
   scenarios,
+  compact,
   variant,
   result,
   original,
   comparison,
 }: {
   scenarios: ReactNode;
+  compact: boolean;
   variant: WorkspaceVariant;
   result: LoanResult;
   original: LoanResult | null;
@@ -280,6 +380,18 @@ function Results({
     <LoanCharts result={result} original={comparison ? original : null} comparison={comparison} />
   );
   const schedule = <ScheduleExplorer result={result} defaultOpen={variant === 'schedule'} />;
+  if (compact)
+    return (
+      <>
+        <PaymentHero result={result} />
+        {scenarios}
+        <Methodology result={result} />
+        <p className="text-xs text-muted">
+          Estimates only, not lender data or financial advice. Calculated in your browser; nothing
+          you enter leaves this device.
+        </p>
+      </>
+    );
   return (
     <>
       <PaymentHero result={result} />

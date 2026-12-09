@@ -1,7 +1,9 @@
 import type { LoanResult } from '@acp/engine';
 import {
   ESTIMATE_NOTICE,
-  SCHEDULE_COLUMNS,
+  eventNotes,
+  optionalColumns,
+  scheduleHeaders,
   loanTitle,
   paymentLabel,
   type ReportOptions,
@@ -19,6 +21,7 @@ export function csvField(value: string): string {
  * a modeled estimate; a blank line separates them from the table.
  */
 export function buildCsv(result: LoanResult, options: ReportOptions): string {
+  const o = optionalColumns(result);
   const lines = [
     [`Amortization Calculator Pro report: ${loanTitle(result)}`, `Generated ${options.generatedAt}`]
       .map(csvField)
@@ -28,7 +31,7 @@ export function buildCsv(result: LoanResult, options: ReportOptions): string {
     ),
     csvField(ESTIMATE_NOTICE),
     '',
-    SCHEDULE_COLUMNS.map(csvField).join(','),
+    scheduleHeaders(result).map(csvField).join(','),
     ...result.schedule.map((r) =>
       [
         paymentLabel(r),
@@ -43,6 +46,9 @@ export function buildCsv(result: LoanResult, options: ReportOptions): string {
         r.endingBalance,
         r.cumulativeInterest,
         r.cumulativePrincipal,
+        ...(o.rate ? [r.ratePercent] : []),
+        ...(o.unpaid ? [r.unpaidInterest] : []),
+        ...(o.notes ? [eventNotes(r)] : []),
       ]
         .map(csvField)
         .join(','),

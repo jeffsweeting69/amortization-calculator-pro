@@ -1,11 +1,12 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
-import type { LoanResult } from '@acp/engine';
+import { EVENT_TEXT, type LoanResult } from '@acp/engine';
 import {
   ESTIMATE_NOTICE,
   comparisonRows,
   detailRows,
   loanTitle,
   methodRows,
+  optionalColumns,
   paymentLabel,
   pickComparison,
   timeSavedText,
@@ -255,7 +256,34 @@ const COLS: {
   { h: 'Cum. interest', w: 70, get: (r) => fmtMoney(r.cumulativeInterest) },
 ];
 
+/** Plain loans keep the classic columns; changing rates and unpaid interest take the place of
+ * cumulative interest and extra payments when the loan uses them. */
+function colsFor(result: LoanResult): typeof COLS {
+  const o = optionalColumns(result);
+  const extras = result.schedule.some((r) => Number(r.additionalPayment) > 0);
+  return COLS.flatMap((c) => {
+    if (c.h === 'Cum. interest' && o.rate)
+      return [
+        {
+          h: 'Rate',
+          w: 70,
+          get: (r: LoanResult['schedule'][number]) => `${Number(r.ratePercent).toFixed(3)}%`,
+        },
+      ];
+    if (c.h === 'Extra' && o.unpaid && !extras)
+      return [
+        {
+          h: 'Unpaid int.',
+          w: 48,
+          get: (r: LoanResult['schedule'][number]) => fmtMoney(r.unpaidInterest),
+        },
+      ];
+    return [c];
+  });
+}
+
 function drawSchedule(w: Writer, result: LoanResult) {
+  const COLS = colsFor(result);
   const size = 7;
   const rowH = 10.5;
   const drawHeader = () => {
@@ -382,6 +410,15 @@ export async function buildPdf(result: LoanResult, options: ReportOptions): Prom
       `Interest saved ${fmtMoney(comparison.interestSaved)}; ${comparison.paymentsEliminated} payments eliminated; time saved ${timeSavedText(comparison)}; extra paid ${fmtMoney(comparison.totalExtraPayments)}.`,
       { size: 8.5, bold: true },
     );
+  }
+
+  if (result.summary.paymentChanges.length > 1) {
+    w.heading('When the payment changes');
+    for (const c of result.summary.paymentChanges)
+      w.text(
+        `From payment ${c.paymentNumber} (${c.date}): ${fmtMoney(c.payment)} at ${Number(c.ratePercent).toFixed(3)}%${c.events.length ? ` - ${c.events.map((e) => EVENT_TEXT[e]).join('; ')}` : ''}`,
+        { size: 8.5 },
+      );
   }
 
   w.heading('Calculation method and assumptions');
