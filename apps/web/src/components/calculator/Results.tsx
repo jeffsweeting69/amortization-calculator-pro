@@ -4,8 +4,18 @@ import { PaymentChangeNote } from '@/components/advanced/AdvancedResults';
 import { balanceAfterPayment, FREQUENCIES, type LoanResult } from '@acp/engine';
 import { useId, useState } from 'react';
 import { formatDate, formatDuration, formatMoney, formatPercent } from '@/lib/format';
+import { boardCard as card } from './BoardFields';
 
-const card = 'rounded-xl border border-border bg-surface p-5 shadow-xs';
+/** Stat tile in BoardUI's style, for the calculator's own panels (pilot). */
+function BoardStat({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="rounded-2xl border border-border-button-default bg-background-primary-default p-4">
+      <dt className="text-caption-1-medium text-text-secondary">{label}</dt>
+      <dd className="num mt-1 text-title-3-semibold text-text-primary">{value}</dd>
+      {note ? <dd className="mt-0.5 text-caption-1-medium text-text-secondary">{note}</dd> : null}
+    </div>
+  );
+}
 
 export function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
@@ -22,17 +32,17 @@ export function PaymentHero({ result }: { result: LoanResult }) {
   const freq = FREQUENCIES[result.input.frequency];
   return (
     <section
-      className="rounded-xl bg-primary p-6 text-white shadow-sm"
+      className="rounded-3xl bg-accent-800 p-6 text-white"
       aria-labelledby="payment-heading"
       aria-live="polite"
     >
-      <h2 id="payment-heading" className="text-sm font-medium text-white/85">
+      <h2 id="payment-heading" className="text-body-medium text-white/90">
         {freq.label} payment (principal and interest)
       </h2>
-      <p className="num mt-1 text-4xl font-medium" data-testid="regular-payment">
+      <p className="num mt-1 text-4xl font-semibold" data-testid="regular-payment">
         {formatMoney(s.paymentChanges.length > 1 ? s.initialPayment : s.regularPayment)}
       </p>
-      <p className="mt-2 text-sm text-white/85">
+      <p className="mt-2 text-body-regular text-white/90">
         {s.numberOfPayments} payments over {formatDuration(s.numberOfPayments, freq.periodsPerYear)}
         , paid off <span data-testid="payoff-date">{formatDate(s.payoffDate)}</span>.
       </p>
@@ -46,31 +56,34 @@ export function SummaryGrid({ result }: { result: LoanResult }) {
   const hasBalloon = Number(s.balloonAmount) > 0;
   return (
     <section className={card} aria-labelledby="summary-heading">
-      <h2 id="summary-heading" className="mb-3 text-base font-semibold">
+      <h2 id="summary-heading" className="mb-3 text-title-3-semibold text-text-primary">
         Loan totals
       </h2>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <Stat
+        <BoardStat
           label="Amount borrowed"
           value={formatMoney(s.principalBorrowed)}
           note={Number(s.downPayment) > 0 ? `After ${formatMoney(s.downPayment)} down` : undefined}
         />
-        <Stat label="Total interest" value={formatMoney(s.totalInterest)} />
-        <Stat
+        <BoardStat label="Total interest" value={formatMoney(s.totalInterest)} />
+        <BoardStat
           label="Total fees"
           value={formatMoney(s.totalFees)}
           note={`${formatMoney(s.originationFees)} at closing, ${formatMoney(s.financedFees)} financed`}
         />
-        <Stat label="Total of payments" value={formatMoney(s.totalPayments)} />
-        <Stat
+        <BoardStat label="Total of payments" value={formatMoney(s.totalPayments)} />
+        <BoardStat
           label="Total loan cost"
           value={formatMoney(s.totalLoanCost)}
           note="Payments plus fees paid at closing"
         />
-        <Stat label="Cost including down payment" value={formatMoney(s.totalCostWithDownPayment)} />
-        <Stat label="Number of payments" value={String(s.numberOfPayments)} />
-        <Stat label="Payoff date" value={formatDate(s.payoffDate)} />
-        <Stat
+        <BoardStat
+          label="Cost including down payment"
+          value={formatMoney(s.totalCostWithDownPayment)}
+        />
+        <BoardStat label="Number of payments" value={String(s.numberOfPayments)} />
+        <BoardStat label="Payoff date" value={formatDate(s.payoffDate)} />
+        <BoardStat
           label={hasBalloon ? 'Final payment with balloon' : 'Final payment'}
           value={formatMoney(s.finalPayment.payment)}
           note={
@@ -80,7 +93,7 @@ export function SummaryGrid({ result }: { result: LoanResult }) {
           }
         />
         {Number(s.capitalizedInterest) > 0 ? (
-          <Stat
+          <BoardStat
             label="Grace-period interest"
             value={formatMoney(s.capitalizedInterest)}
             note="Added to the balance"
@@ -95,7 +108,7 @@ export function RateComparison({ result }: { result: LoanResult }) {
   const s = result.summary;
   return (
     <section className={card} aria-labelledby="rates-heading">
-      <h2 id="rates-heading" className="mb-1 text-base font-semibold">
+      <h2 id="rates-heading" className="mb-1 text-title-3-semibold text-text-primary">
         Note rate and APR
       </h2>
       <p className="mb-3 text-sm text-muted">
@@ -103,24 +116,24 @@ export function RateComparison({ result }: { result: LoanResult }) {
         cost of credit.
       </p>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Stat label="Note rate" value={formatPercent(s.noteRatePercent)} />
-        <Stat
+        <BoardStat label="Note rate" value={formatPercent(s.noteRatePercent)} />
+        <BoardStat
           label="Computed APR"
           value={formatPercent(s.aprPercent)}
           note="Regulation Z, Appendix J method"
         />
-        <Stat
+        <BoardStat
           label="APR you entered"
           value={s.statedAprPercent ? formatPercent(s.statedAprPercent) : 'Not entered'}
         />
       </dl>
       <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Stat
+        <BoardStat
           label="Amount financed"
           value={formatMoney(s.amountFinanced)}
           note="Amount borrowed minus fees paid at closing"
         />
-        <Stat
+        <BoardStat
           label="Finance charge"
           value={formatMoney(s.financeCharge)}
           note="Interest plus all fees"
@@ -136,7 +149,7 @@ export function FirstPaymentBreakdown({ result }: { result: LoanResult }) {
   const principalPct = Math.max(0, Math.min(100, (Number(f.principal) / total) * 100));
   return (
     <section className={card} aria-labelledby="first-heading">
-      <h2 id="first-heading" className="mb-1 text-base font-semibold">
+      <h2 id="first-heading" className="mb-1 text-title-3-semibold text-text-primary">
         First payment, {formatDate(f.date)}
       </h2>
       <p className="mb-3 text-sm text-muted">
@@ -181,7 +194,7 @@ export function BalanceLookup({ result }: { result: LoanResult }) {
   const row = clamped > 0 ? result.schedule[clamped - 1] : undefined;
   return (
     <section className={card} aria-labelledby={`${id}-h`}>
-      <h2 id={`${id}-h`} className="mb-3 text-base font-semibold">
+      <h2 id={`${id}-h`} className="mb-3 text-title-3-semibold text-text-primary">
         Remaining balance
       </h2>
       <label htmlFor={id} className="text-sm font-medium">
@@ -215,7 +228,7 @@ export function Methodology({ result }: { result: LoanResult }) {
   const passed = result.invariants.filter((c) => c.passed).length;
   return (
     <section className={card} aria-labelledby="method-heading">
-      <h2 id="method-heading" className="mb-1 text-base font-semibold">
+      <h2 id="method-heading" className="mb-1 text-title-3-semibold text-text-primary">
         How this was calculated
       </h2>
       <p className="text-sm">

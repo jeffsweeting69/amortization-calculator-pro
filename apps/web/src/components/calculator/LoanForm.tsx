@@ -1,7 +1,7 @@
 'use client';
 
 import { FREQUENCIES, LOAN_TYPES, type Frequency, type LoanType } from '@acp/engine';
-import { AffixInput, Field, inputClass } from './Field';
+import { NativeField, TextInput, boardCard, boardCardTitle } from './BoardFields';
 import { LOAN_TYPE_PRESETS, type FormState } from '@/lib/form';
 
 interface LoanFormProps {
@@ -10,7 +10,7 @@ interface LoanFormProps {
   onChange: (patch: Partial<FormState>) => void;
 }
 
-const card = 'rounded-xl border border-border bg-surface p-5 shadow-xs';
+const card = boardCard;
 
 export function LoanForm({ form, errors, onChange }: LoanFormProps) {
   const set =
@@ -19,17 +19,15 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
       onChange({ [key]: value } as Partial<FormState>);
 
   const money = (key: keyof FormState, label: string, hint?: string) => (
-    <Field label={label} hint={hint} error={errors[key]}>
-      {(p) => (
-        <AffixInput
-          {...p}
-          name={key}
-          prefix="$"
-          value={String(form[key])}
-          onChange={set(key) as (v: string) => void}
-        />
-      )}
-    </Field>
+    <TextInput
+      label={label}
+      hint={hint}
+      error={errors[key]}
+      name={key}
+      prefix="$"
+      value={String(form[key])}
+      onChange={set(key) as (v: string) => void}
+    />
   );
 
   return (
@@ -40,25 +38,21 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
       noValidate
     >
       <section className={card} aria-labelledby="basics-heading">
-        <h2 id="basics-heading" className="mb-4 text-base font-semibold">
+        <h2 id="basics-heading" className={boardCardTitle}>
           Loan basics
         </h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Loan name" hint="Optional, for your reports">
-            {(p) => (
-              <input
-                id={p.id}
-                name="name"
-                type="text"
-                maxLength={80}
-                value={form.name}
-                onChange={(e) => onChange({ name: e.target.value })}
-                className={inputClass(false)}
-                aria-describedby={p.describedBy}
-              />
-            )}
-          </Field>
-          <Field label="Loan type" hint="Sets a typical term; you can change it">
+          <TextInput
+            label="Loan name"
+            hint="Optional, for your reports"
+            name="name"
+            inputMode="text"
+            numeric={false}
+            maxLength={80}
+            value={form.name}
+            onChange={(v) => onChange({ name: v })}
+          />
+          <NativeField label="Loan type" hint="Sets a typical term; you can change it">
             {(p) => (
               <select
                 id={p.id}
@@ -73,7 +67,7 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
                     termExtraMonths: '0',
                   });
                 }}
-                className={inputClass(false)}
+                className={p.className}
               >
                 {LOAN_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -82,69 +76,61 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
                 ))}
               </select>
             )}
-          </Field>
+          </NativeField>
           {money('loanAmount', 'Loan amount or price', 'Before any down payment')}
           {money('downPayment', 'Down payment')}
-          <Field
+          <TextInput
             label="Interest rate (note rate)"
             hint="The rate on your loan contract"
             error={errors.rate}
-          >
-            {(p) => (
-              <AffixInput {...p} name="rate" suffix="%" value={form.rate} onChange={set('rate')} />
-            )}
-          </Field>
-          <Field
+            name="rate"
+            suffix="%"
+            value={form.rate}
+            onChange={set('rate')}
+          />
+          <TextInput
             label="APR, if your lender quoted one"
             hint="Optional. We compare it with the APR we compute"
             error={errors.statedApr}
-          >
-            {(p) => (
-              <AffixInput
-                {...p}
-                name="statedApr"
-                suffix="%"
-                value={form.statedApr}
-                onChange={set('statedApr')}
-              />
-            )}
-          </Field>
+            name="statedApr"
+            suffix="%"
+            value={form.statedApr}
+            onChange={set('statedApr')}
+          />
           <fieldset className="sm:col-span-2">
-            <legend className="mb-1 text-sm font-medium">Loan term</legend>
+            <legend className="mb-1 text-body-medium text-text-primary">Loan term</legend>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Years" error={errors.termYears}>
-                {(p) => (
-                  <AffixInput
-                    {...p}
-                    name="termYears"
-                    inputMode="numeric"
-                    value={form.termYears}
-                    onChange={set('termYears')}
-                  />
-                )}
-              </Field>
-              <Field label="Months" error={errors.termExtraMonths}>
-                {(p) => (
-                  <AffixInput
-                    {...p}
-                    name="termExtraMonths"
-                    inputMode="numeric"
-                    value={form.termExtraMonths}
-                    onChange={set('termExtraMonths')}
-                  />
-                )}
-              </Field>
+              <TextInput
+                label="Years"
+                error={errors.termYears}
+                name="termYears"
+                inputMode="numeric"
+                value={form.termYears}
+                onChange={set('termYears')}
+              />
+              <TextInput
+                label="Months"
+                error={errors.termExtraMonths}
+                name="termExtraMonths"
+                inputMode="numeric"
+                value={form.termExtraMonths}
+                onChange={set('termExtraMonths')}
+              />
             </div>
           </fieldset>
         </div>
       </section>
 
       <section className={card} aria-labelledby="dates-heading">
-        <h2 id="dates-heading" className="mb-4 text-base font-semibold">
+        <h2 id="dates-heading" className={boardCardTitle}>
           Dates and payments
         </h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Loan start date" hint="When the loan is funded" error={errors.startDate}>
+          <NativeField
+            label="Loan start date"
+            hint="When the loan is funded"
+            error={errors.startDate}
+          >
             {(p) => (
               <input
                 id={p.id}
@@ -154,11 +140,11 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
                 aria-describedby={p.describedBy}
                 aria-invalid={p.invalid || undefined}
                 onChange={(e) => onChange({ startDate: e.target.value })}
-                className={inputClass(p.invalid)}
+                className={p.className}
               />
             )}
-          </Field>
-          <Field
+          </NativeField>
+          <NativeField
             label="First payment date"
             hint="Later payments are due on the same day"
             error={errors.firstPaymentDate}
@@ -172,11 +158,11 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
                 aria-describedby={p.describedBy}
                 aria-invalid={p.invalid || undefined}
                 onChange={(e) => onChange({ firstPaymentDate: e.target.value })}
-                className={inputClass(p.invalid)}
+                className={p.className}
               />
             )}
-          </Field>
-          <Field label="Payment frequency" error={errors.frequency}>
+          </NativeField>
+          <NativeField label="Payment frequency" error={errors.frequency}>
             {(p) => (
               <select
                 id={p.id}
@@ -184,7 +170,7 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
                 value={form.frequency}
                 aria-describedby={p.describedBy}
                 onChange={(e) => onChange({ frequency: e.target.value as Frequency })}
-                className={inputClass(p.invalid)}
+                className={p.className}
               >
                 {(Object.keys(FREQUENCIES) as Frequency[]).map((f) => (
                   <option key={f} value={f}>
@@ -193,27 +179,21 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
                 ))}
               </select>
             )}
-          </Field>
-          <Field
+          </NativeField>
+          <TextInput
             label="Grace period (months)"
             hint="No payments due; interest is added to the balance"
             error={errors.gracePeriodMonths}
-          >
-            {(p) => (
-              <AffixInput
-                {...p}
-                name="gracePeriodMonths"
-                inputMode="numeric"
-                value={form.gracePeriodMonths}
-                onChange={set('gracePeriodMonths')}
-              />
-            )}
-          </Field>
+            name="gracePeriodMonths"
+            inputMode="numeric"
+            value={form.gracePeriodMonths}
+            onChange={set('gracePeriodMonths')}
+          />
         </div>
       </section>
 
       <section className={card} aria-labelledby="fees-heading">
-        <h2 id="fees-heading" className="mb-4 text-base font-semibold">
+        <h2 id="fees-heading" className={boardCardTitle}>
           Fees and balloon
         </h2>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -232,14 +212,14 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
       </section>
 
       <details className={card}>
-        <summary className="cursor-pointer text-base font-semibold">
+        <summary className="cursor-pointer text-title-3-semibold text-text-primary">
           Interest method and rounding
         </summary>
-        <p className="mt-2 text-sm text-muted">
+        <p className="mt-2 text-body-2-regular text-text-secondary">
           Lenders differ. Match these to your loan documents for the closest estimate.
         </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Field label="Interest accrual method" error={errors.accrualMethod}>
+          <NativeField label="Interest accrual method" error={errors.accrualMethod}>
             {(p) => (
               <select
                 id={p.id}
@@ -250,7 +230,7 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
                 onChange={(e) =>
                   onChange({ accrualMethod: e.target.value as FormState['accrualMethod'] })
                 }
-                className={inputClass(p.invalid)}
+                className={p.className}
               >
                 <option value="standard">Standard (equal periods; most mortgages)</option>
                 <option value="monthly-30-360">Monthly accrual, 30/360 dates</option>
@@ -260,8 +240,12 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
                 </option>
               </select>
             )}
-          </Field>
-          <Field label="Day count" hint="Used by the actual-days method">
+          </NativeField>
+          <NativeField
+            label="Day count"
+            hint="Used by the actual-days method"
+            disabled={form.accrualMethod !== 'actual-days' && form.accrualMethod !== 'daily-simple'}
+          >
             {(p) => (
               <select
                 id={p.id}
@@ -272,7 +256,7 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
                   form.accrualMethod !== 'actual-days' && form.accrualMethod !== 'daily-simple'
                 }
                 onChange={(e) => onChange({ dayCount: e.target.value as FormState['dayCount'] })}
-                className={`${inputClass(false)} disabled:opacity-60`}
+                className={p.className}
               >
                 <option value="actual/365">Actual/365</option>
                 <option value="actual/360">Actual/360</option>
@@ -280,8 +264,8 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
                 <option value="30/360">30/360</option>
               </select>
             )}
-          </Field>
-          <Field label="Interest rounding">
+          </NativeField>
+          <NativeField label="Interest rounding">
             {(p) => (
               <select
                 id={p.id}
@@ -290,7 +274,7 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
                 onChange={(e) =>
                   onChange({ interestRounding: e.target.value as FormState['interestRounding'] })
                 }
-                className={inputClass(false)}
+                className={p.className}
               >
                 <option value="half-up">Nearest cent, halves up</option>
                 <option value="half-even">Nearest cent, halves to even</option>
@@ -298,8 +282,8 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
                 <option value="down">Always down</option>
               </select>
             )}
-          </Field>
-          <Field label="Payment rounding">
+          </NativeField>
+          <NativeField label="Payment rounding">
             {(p) => (
               <select
                 id={p.id}
@@ -308,13 +292,13 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
                 onChange={(e) =>
                   onChange({ paymentRounding: e.target.value as FormState['paymentRounding'] })
                 }
-                className={inputClass(false)}
+                className={p.className}
               >
                 <option value="nearest">Nearest cent</option>
                 <option value="up">Up to the next cent</option>
               </select>
             )}
-          </Field>
+          </NativeField>
         </div>
       </details>
     </form>

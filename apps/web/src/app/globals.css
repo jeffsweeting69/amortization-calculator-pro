@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@import '../styles/boardui/theme.css';
+@import '../styles/boardui/typography.css';
 
 /* Design tokens from the product spec (section 18). */
 @theme {
