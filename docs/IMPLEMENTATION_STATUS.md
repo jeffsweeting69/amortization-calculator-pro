@@ -394,7 +394,7 @@ Phase 6, Production readiness, after approval.
 | Engine: golden cases (72 loans, analysis cases), property, invariant, APR and the new 21 audit tests | 190 / 190 pass           |
 | Reports (PDF, XLSX, CSV)                                                                             | 14 / 14 pass             |
 | Web unit tests (incl. the route list matches the app, every landing page can be saved)               | 44 / 44 pass             |
-| Playwright e2e, desktop and mobile, incl. the site-wide checks on all 49 pages                       | 304 / 304 pass           |
+| Playwright e2e, desktop and mobile, incl. the site-wide checks on all 49 pages                       | 306 / 306 pass           |
 | `pnpm audit` (production and all dependencies)                                                       | No known vulnerabilities |
 | ESLint, TypeScript, production build (49 pages plus sitemap and robots)                              | Pass                     |
 
