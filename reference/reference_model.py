@@ -1,0 +1,192 @@
+"""
+Independent reference implementation of the Phase 1 loan methods, written separately
+from the TypeScript engine (Python standard library only: decimal, datetime, calendar).
+
+It produces golden schedules in cases.json that the engine's tests must match to the cent.
+Run:  python3 reference/reference_model.py > reference/golden.json
+"""
+import calendar
+import json
+from datetime import date, timedelta
+from fractions import Fraction as F
+from decimal import Decimal as D, ROUND_HALF_UP, ROUND_HALF_EVEN, ROUND_UP, ROUND_DOWN, getcontext
+
+getcontext().prec = 50
+CENT = D("0.01")
+ROUND = {"half-up": ROUND_HALF_UP, "half-even": ROUND_HALF_EVEN, "up": ROUND_UP, "down": ROUND_DOWN}
+PPY = {"weekly": 52, "biweekly": 26, "semimonthly": 24, "monthly": 12, "quarterly": 4, "semiannual": 2, "annual": 1}
+MONTHS = {"monthly": 1, "quarterly": 3, "semiannual": 6, "annual": 12}
+DAYS = {"weekly": 7, "biweekly": 14}
+
+
+def iso(x: date) -> str:
+    return x.isoformat()
+
+
+def add_months(x: date, n: int, day: int) -> date:
+    total = x.year * 12 + (x.month - 1) + n
+    y, m = divmod(total, 12)
+    m += 1
+    return date(y, m, min(day, calendar.monthrange(y, m)[1]))
+
+
+def schedule_dates(first: date, count: int, freq: str):
+    out = []
+    if freq in DAYS:
+        return [first + timedelta(days=DAYS[freq] * k) for k in range(count)]
+    if freq in MONTHS:
+        last_day = first.day == calendar.monthrange(first.year, first.month)[1]
+        anchor = 31 if last_day else first.day
+        return [add_months(first, MONTHS[freq] * k, anchor) for k in range(count)]
+    # semimonthly: the first payment's day and the day 15 later
+    for k in range(count):
+        half, second = divmod(k, 2)
+        if not second:
+            out.append(add_months(date(first.year, first.month, 1), half, first.day))
+        elif first.day <= 15:
+            out.append(add_months(date(first.year, first.month, 1), half, first.day + 15))
+        else:
+            out.append(add_months(date(first.year, first.month, 1), half + 1, first.day - 15))
+    return out
+
+
+def d30360(a: date, b: date) -> int:
+    d1, d2 = a.day, b.day
+    a_feb = a.month == 2 and d1 == calendar.monthrange(a.year, 2)[1]
+    b_feb = b.month == 2 and d2 == calendar.monthrange(b.year, 2)[1]
+    if a_feb and b_feb:
+        d2 = 30
+    if a_feb:
+        d1 = 30
+    if d2 == 31 and d1 >= 30:
+        d2 = 30
+    if d1 == 31:
+        d1 = 30
+    return 360 * (b.year - a.year) + 30 * (b.month - a.month) + (d2 - d1)
+
+
+def year_fraction(a: date, b: date, dc: str) -> F:
+    """Exact rational fraction of a year."""
+    if dc == "30/360":
+        return F(d30360(a, b), 360)
+    if dc == "actual/365":
+        return F((b - a).days, 365)
+    if dc == "actual/360":
+        return F((b - a).days, 360)
+    # actual/actual ISDA: split the range at each January 1
+    total = F(0)
+    cur = a
+    while cur < b:
+        nxt = min(b, date(cur.year + 1, 1, 1))
+        total += F((nxt - cur).days, 366 if calendar.isleap(cur.year) else 365)
+        cur = nxt
+    return total
+
+
+def round_exact(x: F, mode) -> D:
+    """Round an exact rational to the cent. Converting with enough digits keeps ties exact."""
+    q = D(x.numerator) / D(x.denominator)
+    exact = F(q) == x
+    if not exact:
+        # Not a terminating decimal, so it cannot be a tie; 50 digits decide it.
+        return q.quantize(CENT, mode)
+    return q.quantize(CENT, mode)
+
+
+def run(case):
+    rate = D(case["annualRatePercent"]) / 100
+    freq = case.get("frequency", "monthly")
+    method = case.get("accrualMethod", "standard")
+    dc = case.get("dayCount", "actual/365")
+    iround = ROUND[case.get("interestRounding", "half-up")]
+    start = date.fromisoformat(case["startDate"])
+    first = date.fromisoformat(case["firstPaymentDate"])
+    grace = case.get("gracePeriodMonths", 0)
+    principal = D(case["loanAmount"]) - D(case.get("downPayment", "0"))
+    opening = principal + D(case.get("financedFees", "0"))
+    balloon = D(case.get("balloonAmount", "0"))
+    n = round(case["termMonths"] * PPY[freq] / 12)
+
+    def frac(a, b):
+        if method == "standard":
+            return F(1, PPY[freq])
+        if method == "monthly-30-360":
+            return F(d30360(a, b), 360)
+        return year_fraction(a, b, dc)
+
+    rate_q = F(case["annualRatePercent"]) / 100
+
+    def interest_on(balance: D, f: F) -> D:
+        return round_exact(F(balance) * rate_q * f, iround)
+
+    amort_start = add_months(start, grace, start.day) if grace else start
+    cap = D(0)
+    if grace:
+        g = F(grace, 12) if method == "standard" else frac(start, amort_start)
+        cap = interest_on(opening, g)
+    bal0 = opening + cap
+    dates = schedule_dates(first, n, freq)
+    fracs = [frac(amort_start if i == 0 else dates[i - 1], dt) for i, dt in enumerate(dates)]
+
+    if method == "standard" and rate != 0:
+        # Closed-form annuity with a balloon: A = (P - B v^n) r / (1 - v^n)
+        r = rate / PPY[freq]
+        v_n = (1 + r) ** -n
+        exact = (bal0 - balloon * v_n) * r / (1 - v_n)
+    elif rate == 0:
+        exact = (bal0 - balloon) / n
+    else:
+        # Discount every payment back through the actual per-period growth factors.
+        growth = D(1)
+        pv_unit = D(0)
+        for f in fracs:
+            growth *= 1 + rate * D(f.numerator) / D(f.denominator)
+            pv_unit += 1 / growth
+        exact = (bal0 - balloon / growth) / pv_unit
+    payment = exact.quantize(CENT, ROUND_UP if case.get("paymentRounding") == "up" else ROUND_HALF_UP)
+
+    rows = []
+    bal = bal0
+    for i, dt in enumerate(dates):
+        interest = interest_on(bal, fracs[i])
+        last = i == n - 1 or bal + interest <= payment
+        pay = bal + interest if last else payment
+        prin = pay - interest
+        rows.append([i + 1, iso(dt), str(bal), str(pay), str(interest), str(prin), str(bal - prin)])
+        bal -= prin
+        if last:
+            break
+    return {"regularPayment": str(payment), "capitalizedInterest": str(cap), "rows": rows}
+
+
+CASES = [
+    {"id": "mortgage-200k-6pct-30y", "loanAmount": "200000", "annualRatePercent": "6", "termMonths": 360, "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01"},
+    {"id": "mortgage-100k-5pct-30y", "loanAmount": "100000", "annualRatePercent": "5", "termMonths": 360, "startDate": "2026-03-15", "firstPaymentDate": "2026-04-15"},
+    {"id": "mortgage-450k-down-90k-6.875pct-30y", "loanAmount": "450000", "downPayment": "90000", "annualRatePercent": "6.875", "termMonths": 360, "startDate": "2026-06-01", "firstPaymentDate": "2026-07-01"},
+    {"id": "zero-interest-12k-48m", "loanAmount": "12000", "annualRatePercent": "0", "termMonths": 48, "startDate": "2026-01-10", "firstPaymentDate": "2026-02-10"},
+    {"id": "zero-interest-uneven-1000-7m", "loanAmount": "1000", "annualRatePercent": "0", "termMonths": 7, "startDate": "2026-01-10", "firstPaymentDate": "2026-02-10"},
+    {"id": "high-interest-29.99pct-36m", "loanAmount": "5000", "annualRatePercent": "29.99", "termMonths": 36, "startDate": "2026-01-05", "firstPaymentDate": "2026-02-05"},
+    {"id": "short-term-6m", "loanAmount": "2500", "annualRatePercent": "11.5", "termMonths": 6, "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01"},
+    {"id": "auto-35k-7.25pct-72m-financed-fees", "loanAmount": "35000", "downPayment": "5000", "financedFees": "695", "annualRatePercent": "7.25", "termMonths": 72, "startDate": "2026-02-14", "firstPaymentDate": "2026-03-14"},
+    {"id": "balloon-commercial-500k-7pct-84m-bal-400k", "loanAmount": "500000", "annualRatePercent": "7", "termMonths": 84, "balloonAmount": "400000", "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01"},
+    {"id": "biweekly-300k-6.5pct-30y", "loanAmount": "300000", "annualRatePercent": "6.5", "termMonths": 360, "frequency": "biweekly", "startDate": "2026-01-02", "firstPaymentDate": "2026-01-16"},
+    {"id": "weekly-20k-9pct-5y", "loanAmount": "20000", "annualRatePercent": "9", "termMonths": 60, "frequency": "weekly", "startDate": "2026-01-05", "firstPaymentDate": "2026-01-12"},
+    {"id": "semimonthly-15k-8pct-3y", "loanAmount": "15000", "annualRatePercent": "8", "termMonths": 36, "frequency": "semimonthly", "startDate": "2026-01-20", "firstPaymentDate": "2026-02-01"},
+    {"id": "quarterly-80k-6pct-10y", "loanAmount": "80000", "annualRatePercent": "6", "termMonths": 120, "frequency": "quarterly", "startDate": "2026-01-01", "firstPaymentDate": "2026-04-01"},
+    {"id": "annual-40k-5pct-10y", "loanAmount": "40000", "annualRatePercent": "5", "termMonths": 120, "frequency": "annual", "startDate": "2026-01-01", "firstPaymentDate": "2027-01-01"},
+    {"id": "monthly-30-360-long-first-period", "loanAmount": "25000", "annualRatePercent": "7.5", "termMonths": 60, "accrualMethod": "monthly-30-360", "startDate": "2026-01-10", "firstPaymentDate": "2026-03-01"},
+    {"id": "actual-365-irregular-first", "loanAmount": "30000", "annualRatePercent": "8.25", "termMonths": 60, "accrualMethod": "actual-days", "dayCount": "actual/365", "startDate": "2026-01-17", "firstPaymentDate": "2026-03-01"},
+    {"id": "actual-360-short-first", "loanAmount": "18000", "annualRatePercent": "6.9", "termMonths": 48, "accrualMethod": "actual-days", "dayCount": "actual/360", "startDate": "2026-01-25", "firstPaymentDate": "2026-02-10"},
+    {"id": "actual-actual-leap-year", "loanAmount": "60000", "annualRatePercent": "5.75", "termMonths": 84, "accrualMethod": "actual-days", "dayCount": "actual/actual", "startDate": "2027-11-30", "firstPaymentDate": "2027-12-31"},
+    {"id": "actual-days-30-360-dc", "loanAmount": "9000", "annualRatePercent": "13", "termMonths": 24, "accrualMethod": "actual-days", "dayCount": "30/360", "startDate": "2026-01-31", "firstPaymentDate": "2026-02-28"},
+    {"id": "student-grace-6m", "loanAmount": "27000", "annualRatePercent": "6.53", "termMonths": 120, "gracePeriodMonths": 6, "startDate": "2026-06-01", "firstPaymentDate": "2027-01-01"},
+    {"id": "grace-actual-days", "loanAmount": "15000", "annualRatePercent": "9.5", "termMonths": 60, "gracePeriodMonths": 3, "accrualMethod": "actual-days", "dayCount": "actual/365", "startDate": "2026-01-15", "firstPaymentDate": "2026-05-15"},
+    {"id": "payment-round-up", "loanAmount": "1000", "annualRatePercent": "0", "termMonths": 3, "paymentRounding": "up", "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01"},
+    {"id": "half-even-interest", "loanAmount": "123456.78", "annualRatePercent": "4.125", "termMonths": 180, "interestRounding": "half-even", "startDate": "2026-01-31", "firstPaymentDate": "2026-02-28"},
+    {"id": "end-of-month-schedule", "loanAmount": "40000", "annualRatePercent": "5", "termMonths": 24, "accrualMethod": "actual-days", "dayCount": "actual/365", "startDate": "2026-01-01", "firstPaymentDate": "2026-01-31"},
+    {"id": "tiny-loan-1-payment", "loanAmount": "500", "annualRatePercent": "12", "termMonths": 1, "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01"},
+    {"id": "jumbo-40y", "loanAmount": "2500000", "annualRatePercent": "7.125", "termMonths": 480, "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01"},
+]
+
+if __name__ == "__main__":
+    print(json.dumps([{"input": c, "expected": run(c)} for c in CASES], indent=1))
