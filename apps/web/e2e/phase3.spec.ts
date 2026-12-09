@@ -134,12 +134,15 @@ test.describe('advanced calculators', () => {
     await expect(page.getByTestId('regular-payment')).toHaveText('$2,708.33');
   });
 
-  test('the hub lists all 20 calculators and marks what is still to come', async ({ page }) => {
+  test('the hub lists all 20 calculators, each one live', async ({ page }) => {
     await page.goto('/calculators/');
     await expect(
       page.getByRole('list', { name: 'Calculator library' }).getByRole('listitem'),
     ).toHaveCount(20);
-    await expect(page.getByText('Coming in phase 4').first()).toBeVisible();
+    await expect(
+      page.getByRole('list', { name: 'Calculator library' }).getByRole('link'),
+    ).toHaveCount(20);
+    await expect(page.getByText(/Coming in phase/)).toHaveCount(0);
     await noOverflow(page);
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])

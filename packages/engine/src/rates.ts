@@ -53,7 +53,15 @@ export function armAdjustments(input: LoanInput, dates: IsoDate[], n: number): A
     const high = Decimal.min(previous.plus(cap), ceiling);
     // If the floor sits above the allowed step (rare), the floor wins.
     const rate = Decimal.max(Decimal.min(fullyIndexed, high), low);
-    out.push({ paymentNumber, date, indexPercent: index, fullyIndexedPercent: fullyIndexed, ratePercent: rate, lowPercent: low, highPercent: Decimal.max(high, low) });
+    out.push({
+      paymentNumber,
+      date,
+      indexPercent: index,
+      fullyIndexedPercent: fullyIndexed,
+      ratePercent: rate,
+      lowPercent: low,
+      highPercent: Decimal.max(high, low),
+    });
     previous = rate;
   }
   return out;

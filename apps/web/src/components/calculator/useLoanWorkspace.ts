@@ -10,6 +10,8 @@ import {
 } from '@/lib/form';
 import { computeScenario } from '@/lib/scenario';
 
+const EXTRA_KEYS = ['wi'] as const;
+
 export function localToday(): string {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -30,6 +32,8 @@ export function useLoanWorkspace(
   };
   const [form, setForm] = useState<FormState>(DEFAULT_FORM);
   const [search, setSearch] = useState('');
+  // Page-specific state kept in the URL beside the loan (for example what-if scenarios).
+  const [extras, setExtras] = useState<Record<string, string>>({});
   const ready = useRef(false);
 
   // On first load, restore a loan from the URL, or start the example loan today.
@@ -37,6 +41,10 @@ export function useLoanWorkspace(
     const fromUrl = searchToForm(window.location.search);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of browser-only state after hydration
     setForm(fromUrl ?? example());
+    const params = new URLSearchParams(window.location.search);
+    setExtras(
+      Object.fromEntries(EXTRA_KEYS.filter((k) => params.has(k)).map((k) => [k, params.get(k)!])),
+    );
     ready.current = true;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- runs once on load
 
@@ -44,9 +52,11 @@ export function useLoanWorkspace(
   useEffect(() => {
     if (!ready.current) return;
     const next = formToSearch(form);
-    window.history.replaceState(null, '', `${window.location.pathname}?${next}`);
+    const params = new URLSearchParams(next);
+    for (const [k, v] of Object.entries(extras)) if (v) params.set(k, v);
+    window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
     setSearch(next);
-  }, [form]);
+  }, [form, extras]);
 
   const deferred = useDeferredValue(form);
   const scenario = useMemo(
@@ -60,5 +70,8 @@ export function useLoanWorkspace(
     scenario,
     update: (patch: Partial<FormState>) => setForm((f) => ({ ...f, ...patch })),
     reset: () => setForm(example()),
+    extras,
+    setExtra: (key: (typeof EXTRA_KEYS)[number], value: string) =>
+      setExtras((e) => ({ ...e, [key]: value })),
   };
 }

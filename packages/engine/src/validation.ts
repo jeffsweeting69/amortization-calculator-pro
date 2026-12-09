@@ -37,13 +37,22 @@ export const LOAN_TYPES = [
 ] as const;
 export type LoanType = (typeof LOAN_TYPES)[number];
 
-export const ACCRUAL_METHODS = ['standard', 'monthly-30-360', 'actual-days', 'daily-simple'] as const;
+export const ACCRUAL_METHODS = [
+  'standard',
+  'monthly-30-360',
+  'actual-days',
+  'daily-simple',
+] as const;
 export type AccrualMethod = (typeof ACCRUAL_METHODS)[number];
 
 const frequencyKeys = Object.keys(FREQUENCIES) as [Frequency, ...Frequency[]];
 
 /** How extra principal is applied (spec section 8). */
-export const EXTRA_APPLICATIONS = ['with-scheduled-payment', 'principal-on-date', 'held-until-next'] as const;
+export const EXTRA_APPLICATIONS = [
+  'with-scheduled-payment',
+  'principal-on-date',
+  'held-until-next',
+] as const;
 export type ExtraApplication = (typeof EXTRA_APPLICATIONS)[number];
 
 /** How often a recurring extra payment is made. 'per-payment' adds it to every scheduled payment. */
@@ -71,7 +80,11 @@ const rateChangeSchema = z.object({
  * rounded to a step and held within the caps. Future index values are the user's assumption.
  */
 const armSchema = z.object({
-  initialFixedMonths: z.number().int().min(1, 'Initial fixed period must be at least 1 month').max(360),
+  initialFixedMonths: z
+    .number()
+    .int()
+    .min(1, 'Initial fixed period must be at least 1 month')
+    .max(360),
   adjustEveryMonths: z.number().int().min(1, 'Adjustment period must be at least 1 month').max(120),
   indexPercent: percent('Index rate'),
   /** Later index values the user expects, each effective from its date. */
@@ -92,7 +105,11 @@ const armSchema = z.object({
 /** A payment pause: payments due on or after the start move back by the given months. */
 const deferralSchema = z.object({
   startDate: isoDate('Deferment start date'),
-  months: z.number().int().min(1, 'Deferment must be at least 1 month').max(60, 'Deferment cannot exceed 60 months'),
+  months: z
+    .number()
+    .int()
+    .min(1, 'Deferment must be at least 1 month')
+    .max(60, 'Deferment cannot exceed 60 months'),
   /** Interest during the pause is added to the balance, or forgiven (for example a subsidized loan). */
   interest: z.enum(['capitalize', 'waive']).default('capitalize'),
 });
@@ -174,7 +191,10 @@ export const loanInputSchema = z
     /** A larger fixed payment the borrower chooses to make instead of the required one. */
     paymentOverride: amount('Payment amount').optional(),
     extraApplication: z.enum(EXTRA_APPLICATIONS).default('with-scheduled-payment'),
-    recurringExtras: z.array(recurringExtraSchema).max(10, 'Up to 10 recurring extra payments').default([]),
+    recurringExtras: z
+      .array(recurringExtraSchema)
+      .max(10, 'Up to 10 recurring extra payments')
+      .default([]),
     oneTimeExtras: z.array(oneTimeExtraSchema).max(240, 'Up to 240 lump sums').default([]),
     /* Phase 3: advanced loan structures. All optional; none changes a plain loan. */
     rateChanges: z.array(rateChangeSchema).max(120, 'Up to 120 rate changes').default([]),
@@ -236,10 +256,19 @@ export const loanInputSchema = z
       issue('termMonths', 'Term is too short for this payment frequency');
     }
     v.recurringExtras.forEach((x, i) => {
-      if (x.endDate && isValidIso(x.endDate) && isValidIso(x.startDate) && compareIso(x.endDate, x.startDate) < 0) {
+      if (
+        x.endDate &&
+        isValidIso(x.endDate) &&
+        isValidIso(x.startDate) &&
+        compareIso(x.endDate, x.startDate) < 0
+      ) {
         issue(`recurringExtras.${i}.endDate`, 'End date must be on or after the start date');
       }
-      if (x.increaseKind === 'percent' && DECIMAL.test(x.increaseValue) && d(x.increaseValue).gt(100)) {
+      if (
+        x.increaseKind === 'percent' &&
+        DECIMAL.test(x.increaseValue) &&
+        d(x.increaseValue).gt(100)
+      ) {
         issue(`recurringExtras.${i}.increaseValue`, 'Yearly increase must be 100% or less');
       }
     });
@@ -259,10 +288,14 @@ function validateAdvanced(v: z.output<typeof loanInputSchema>, issue: Issue) {
   const n = paymentCount(v.termMonths, v.frequency);
   const monthly = v.frequency === 'monthly';
   const daily = v.accrualMethod === 'daily-simple';
-  const paymentsStart = v.gracePeriodMonths > 0 ? addMonths(v.startDate, v.gracePeriodMonths) : v.startDate;
+  const paymentsStart =
+    v.gracePeriodMonths > 0 ? addMonths(v.startDate, v.gracePeriodMonths) : v.startDate;
 
   if (daily && v.dayCount === '30/360')
-    issue('dayCount', 'Daily simple interest counts actual days: choose Actual/365, Actual/360 or Actual/Actual');
+    issue(
+      'dayCount',
+      'Daily simple interest counts actual days: choose Actual/365, Actual/360 or Actual/Actual',
+    );
 
   if (v.interestOnlyMonths > 0) {
     if (v.interestOnlyMonths >= v.termMonths)
@@ -273,19 +306,26 @@ function validateAdvanced(v: z.output<typeof loanInputSchema>, issue: Issue) {
 
   if (v.amortizationMonths > 0) {
     if (v.amortizationMonths <= v.termMonths)
-      issue('amortizationMonths', 'The amortization period must be longer than the term; the balloon is due at the end of the term');
+      issue(
+        'amortizationMonths',
+        'The amortization period must be longer than the term; the balloon is due at the end of the term',
+      );
     if (DECIMAL.test(v.balloonAmount) && d(v.balloonAmount).gt(0))
       issue('balloonAmount', 'Enter a balloon amount or an amortization period, not both');
   }
 
   v.rateChanges.forEach((c, i) => {
     if (isValidIso(c.date) && compareIso(c.date, paymentsStart) <= 0)
-      issue(`rateChanges.${i}.date`, 'Rate changes must come after the loan starts (and after any grace period)');
+      issue(
+        `rateChanges.${i}.date`,
+        'Rate changes must come after the loan starts (and after any grace period)',
+      );
   });
 
   if (v.arm) {
     if (!monthly) issue('frequency', 'Adjustable-rate loans here use monthly payments');
-    if (v.rateChanges.length) issue('rateChanges', 'Use either an adjustable rate or rate changes you enter, not both');
+    if (v.rateChanges.length)
+      issue('rateChanges', 'Use either an adjustable rate or rate changes you enter, not both');
     if (v.arm.initialFixedMonths >= v.termMonths)
       issue('arm.initialFixedMonths', 'The fixed period must be shorter than the term');
     v.arm.indexChanges.forEach((c, i) => {
@@ -297,31 +337,58 @@ function validateAdvanced(v: z.output<typeof loanInputSchema>, issue: Issue) {
   const na = v.negativeAmortization;
   if (na) {
     if (!monthly) issue('frequency', 'Negative amortization loans here use monthly payments');
-    if (daily) issue('accrualMethod', 'Negative amortization adds unpaid interest to the balance; daily simple interest never does');
-    if (v.interestOnlyMonths > 0) issue('interestOnlyMonths', 'Choose interest-only or a negative amortization payment, not both');
-    if (v.paymentSteps.length) issue('paymentSteps', 'Payment changes you set cannot be combined with a negative amortization payment');
-    if (v.recasts.length) issue('recasts', 'Recasts are built into the negative amortization payment rules');
+    if (daily)
+      issue(
+        'accrualMethod',
+        'Negative amortization adds unpaid interest to the balance; daily simple interest never does',
+      );
+    if (v.interestOnlyMonths > 0)
+      issue(
+        'interestOnlyMonths',
+        'Choose interest-only or a negative amortization payment, not both',
+      );
+    if (v.paymentSteps.length)
+      issue(
+        'paymentSteps',
+        'Payment changes you set cannot be combined with a negative amortization payment',
+      );
+    if (v.recasts.length)
+      issue('recasts', 'Recasts are built into the negative amortization payment rules');
     if (DECIMAL.test(na.startPayment) && d(na.startPayment).lte(0))
       issue('negativeAmortization.startPayment', 'Starting payment must be greater than zero');
-    if (DECIMAL.test(na.balanceCapPercent) && (d(na.balanceCapPercent).lt(100) || d(na.balanceCapPercent).gt(200)))
+    if (
+      DECIMAL.test(na.balanceCapPercent) &&
+      (d(na.balanceCapPercent).lt(100) || d(na.balanceCapPercent).gt(200))
+    )
       issue('negativeAmortization.balanceCapPercent', 'Balance cap must be between 100% and 200%');
   }
 
   let lastStep = 0;
   v.paymentSteps.forEach((s, i) => {
-    if (s.fromPayment > n) issue(`paymentSteps.${i}.fromPayment`, `The loan has only ${n} payments`);
-    if (s.fromPayment <= lastStep) issue(`paymentSteps.${i}.fromPayment`, 'Payment changes must be in order, one per payment number');
-    if (DECIMAL.test(s.amount) && d(s.amount).lte(0)) issue(`paymentSteps.${i}.amount`, 'Payment must be greater than zero');
+    if (s.fromPayment > n)
+      issue(`paymentSteps.${i}.fromPayment`, `The loan has only ${n} payments`);
+    if (s.fromPayment <= lastStep)
+      issue(
+        `paymentSteps.${i}.fromPayment`,
+        'Payment changes must be in order, one per payment number',
+      );
+    if (DECIMAL.test(s.amount) && d(s.amount).lte(0))
+      issue(`paymentSteps.${i}.amount`, 'Payment must be greater than zero');
     lastStep = s.fromPayment;
   });
   if (v.paymentSteps.length && v.interestOnlyMonths > 0)
-    issue('paymentSteps', 'Payment changes you set cannot be combined with an interest-only period');
-  if (v.paymentSteps.length && v.recasts.length) issue('recasts', 'Recasts need a calculated payment; remove the payment changes you set');
+    issue(
+      'paymentSteps',
+      'Payment changes you set cannot be combined with an interest-only period',
+    );
+  if (v.paymentSteps.length && v.recasts.length)
+    issue('recasts', 'Recasts need a calculated payment; remove the payment changes you set');
 
   v.recasts.forEach((r, i) => {
     if (isValidIso(r.date) && compareIso(r.date, v.startDate) <= 0)
       issue(`recasts.${i}.date`, 'Recast date must be after the loan starts');
-    if (DECIMAL.test(r.amount) && d(r.amount).lte(0)) issue(`recasts.${i}.amount`, 'Lump sum must be greater than zero');
+    if (DECIMAL.test(r.amount) && d(r.amount).lte(0))
+      issue(`recasts.${i}.amount`, 'Lump sum must be greater than zero');
   });
 
   v.deferrals.forEach((x, i) => {
@@ -330,28 +397,42 @@ function validateAdvanced(v: z.output<typeof loanInputSchema>, issue: Issue) {
   });
   if (v.deferrals.length && v.deferrals.every((x) => isValidIso(x.startDate))) {
     const unused = buildTimeline(v).unusedDeferrals;
-    unused.forEach((i) => issue(`deferrals.${i}.startDate`, 'Deferment starts after the last payment'));
+    unused.forEach((i) =>
+      issue(`deferrals.${i}.startDate`, 'Deferment starts after the last payment'),
+    );
   }
 
   if (v.paymentDateChanges.length) {
-    if (!daily) issue('paymentDateChanges', 'Paying on other dates changes interest only with daily simple interest');
-    if (v.deferrals.length) issue('paymentDateChanges', 'Payment dates cannot be changed on a loan with deferments');
+    if (!daily)
+      issue(
+        'paymentDateChanges',
+        'Paying on other dates changes interest only with daily simple interest',
+      );
+    if (v.deferrals.length)
+      issue('paymentDateChanges', 'Payment dates cannot be changed on a loan with deferments');
     if (v.extraApplication === 'principal-on-date')
-      issue('extraApplication', 'With changed payment dates, extra payments go with the scheduled payment');
+      issue(
+        'extraApplication',
+        'With changed payment dates, extra payments go with the scheduled payment',
+      );
     if (v.paymentDateChanges.every((c) => isValidIso(c.date))) {
       const due = buildTimeline(v).dates;
       const actual = due.slice(0, n);
       const seen = new Set<number>();
       v.paymentDateChanges.forEach((c, i) => {
-        if (c.paymentNumber > n) issue(`paymentDateChanges.${i}.paymentNumber`, `The loan has only ${n} payments`);
-        else if (seen.has(c.paymentNumber)) issue(`paymentDateChanges.${i}.paymentNumber`, 'Each payment can be moved once');
+        if (c.paymentNumber > n)
+          issue(`paymentDateChanges.${i}.paymentNumber`, `The loan has only ${n} payments`);
+        else if (seen.has(c.paymentNumber))
+          issue(`paymentDateChanges.${i}.paymentNumber`, 'Each payment can be moved once');
         else actual[c.paymentNumber - 1] = c.date;
         seen.add(c.paymentNumber);
       });
       let previous = paymentsStart;
       actual.forEach((date, k) => {
         if (compareIso(date, previous) <= 0) {
-          const i = v.paymentDateChanges.findIndex((c) => c.paymentNumber === k + 1 || c.paymentNumber === k);
+          const i = v.paymentDateChanges.findIndex(
+            (c) => c.paymentNumber === k + 1 || c.paymentNumber === k,
+          );
           issue(
             i >= 0 ? `paymentDateChanges.${i}.date` : 'paymentDateChanges',
             `Payment ${k + 1} would be made before or on the same day as the payment before it`,
@@ -385,4 +466,12 @@ export function parseLoanInput(raw: unknown): ParseResult {
       message: i.message,
     })),
   };
+}
+
+/** Field builders shared by the Phase 4 analysis schemas. */
+export { amount as amountField, percent as percentField, isoDate as isoDateField };
+
+/** Turns a zod error into the field errors every engine entry point returns. */
+export function zodErrors(error: z.ZodError): FieldError[] {
+  return error.issues.map((i) => ({ field: i.path.join('.') || 'input', message: i.message }));
 }

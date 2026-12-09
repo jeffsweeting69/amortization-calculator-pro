@@ -1,4 +1,4 @@
-/** The 20 calculators in spec section 12, plus the extra Phase 3 calculators, and where each lives. */
+/** The 20 calculators in spec section 12, plus the other calculators, and where each lives. */
 export interface CalculatorEntry {
   name: string;
   description: string;
@@ -36,27 +36,27 @@ export const SPEC_CALCULATORS: CalculatorEntry[] = [
   {
     name: 'Loan Interest Calculator',
     description: 'Interest paid by year and over the life of the loan.',
-    comingInPhase: 4,
+    href: '/loan-interest-calculator/',
   },
   {
     name: 'Loan Term Calculator',
     description: 'How long a given payment takes to repay a loan.',
-    comingInPhase: 4,
+    href: '/loan-term-calculator/',
   },
   {
     name: 'Payment Frequency Calculator',
     description: 'Monthly, biweekly, weekly and other schedules side by side.',
-    comingInPhase: 4,
+    href: '/payment-frequency-calculator/',
   },
   {
     name: 'Loan Comparison Calculator',
     description: 'Up to four loans side by side.',
-    comingInPhase: 4,
+    href: '/loan-comparison/',
   },
   {
     name: 'Refinance Break-Even Calculator',
     description: 'When refinancing pays back its costs.',
-    comingInPhase: 4,
+    href: '/refinance-calculator/',
   },
   {
     name: 'Mortgage Recast Calculator',
@@ -81,36 +81,52 @@ export const SPEC_CALCULATORS: CalculatorEntry[] = [
   {
     name: 'Debt Payoff Calculator',
     description: 'Several debts, avalanche or snowball order.',
-    comingInPhase: 4,
+    href: '/debt-payoff-calculator/',
   },
   {
     name: 'APR and Fee Calculator',
     description: 'APR from the rate and fees, under Regulation Z.',
-    comingInPhase: 4,
+    href: '/apr-calculator/',
   },
   {
     name: 'Loan Balance Calculator',
     description: 'Balance on any date or after any payment.',
-    comingInPhase: 4,
+    href: '/loan-balance-calculator/',
   },
   {
     name: 'Target Payoff Date Calculator',
     description: 'The extra payment needed to be debt-free by a date.',
-    comingInPhase: 4,
+    href: '/target-payoff-calculator/',
   },
   {
     name: 'Down Payment Calculator',
     description: 'How the down payment changes the loan, PMI and cost.',
-    comingInPhase: 4,
+    href: '/down-payment-calculator/',
   },
   {
     name: 'Mortgage Affordability Calculator',
     description: 'Home price you can afford from income and debts.',
-    comingInPhase: 4,
+    href: '/affordability-calculator/',
   },
 ];
 
 export const MORE_CALCULATORS: CalculatorEntry[] = [
+  {
+    name: 'Mortgage Calculator',
+    description:
+      'Principal and interest plus taxes, insurance, PMI and HOA, with the PMI end date.',
+    href: '/mortgage-calculator/',
+  },
+  {
+    name: 'Refinance Calculator',
+    description: 'Keep your loan or refinance: payment, costs, break-even and lifetime savings.',
+    href: '/refinance-calculator/',
+  },
+  {
+    name: 'What-If Lab',
+    description: 'Test extra payments, lump sums, rates, refinancing and terms side by side.',
+    href: '/what-if/',
+  },
   {
     name: 'Negative Amortization Calculator',
     description: 'Low starting payments, balance growth, caps and resets.',

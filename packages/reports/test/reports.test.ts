@@ -154,3 +154,47 @@ describe('PDF', () => {
     expect(doc.getPageCount()).toBeLessThanOrEqual(2);
   });
 });
+
+describe('advanced loans in exports', () => {
+  const arm = calc({
+    ...base,
+    annualRatePercent: '5.75',
+    arm: {
+      initialFixedMonths: 60,
+      adjustEveryMonths: 12,
+      indexPercent: '4.25',
+      marginPercent: '2.75',
+    },
+  });
+  const daily = calc({
+    ...base,
+    accrualMethod: 'daily-simple',
+    paymentDateChanges: [{ paymentNumber: 1, date: '2026-02-25' }],
+  });
+
+  it('adds rate and notes columns only when the loan uses them', () => {
+    const plainCsv = parseCsv(buildCsv(plain, opts));
+    expect(plainCsv[0]).not.toContain('Rate (%)');
+    const rows = parseCsv(buildCsv(arm, opts));
+    expect(rows[0]!.slice(-2)).toEqual(['Rate (%)', 'Notes']);
+    const change = rows.find((r) => r.at(-1) === 'rate change')!;
+    expect(change[0]).toBe('61');
+    expect(change.at(-2)).toBe('7.000');
+  });
+
+  it('carries unpaid interest for daily simple interest', () => {
+    const rows = parseCsv(buildCsv(daily, opts));
+    const col = rows[0]!.indexOf('Unpaid interest');
+    expect(col).toBeGreaterThan(0);
+    expect(Number(rows[1]![col])).toBeGreaterThan(0);
+  });
+
+  it('puts the same columns in the workbook and builds the PDF', async () => {
+    const files = unzipSync(buildXlsx(arm, opts));
+    const sheet = strFromU8(files['xl/worksheets/sheet2.xml']!);
+    expect(sheet).toContain('Rate (%)');
+    expect(sheet).toContain('rate change');
+    const pdf = await PDFDocument.load(await buildPdf(arm, opts));
+    expect(pdf.getPageCount()).toBeGreaterThan(5);
+  });
+});

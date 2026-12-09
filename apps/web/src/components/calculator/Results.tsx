@@ -7,7 +7,7 @@ import { formatDate, formatDuration, formatMoney, formatPercent } from '@/lib/fo
 
 const card = 'rounded-xl border border-border bg-surface p-5 shadow-xs';
 
-function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+export function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="rounded-lg border border-border bg-surface p-4">
       <dt className="text-xs font-medium uppercase tracking-wide text-muted">{label}</dt>

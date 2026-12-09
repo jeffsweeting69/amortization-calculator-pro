@@ -145,7 +145,12 @@ export function ScenarioTable({ columns, title }: { columns: ScenarioColumn[]; t
       <h2 id="scenario-heading" className="text-base font-semibold">
         {title}
       </h2>
-      <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label={`${title}, scrollable`}>
+      <div
+        className="relative mt-3 overflow-x-auto"
+        tabIndex={0}
+        role="region"
+        aria-label={`${title}, scrollable`}
+      >
         <table
           className="w-full min-w-[32rem] border-collapse text-right text-sm"
           data-testid="scenario-table"

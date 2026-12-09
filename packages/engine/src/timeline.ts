@@ -35,14 +35,18 @@ export interface Timeline {
  */
 export function buildTimeline(input: LoanInput): Timeline {
   const amortizationStart =
-    input.gracePeriodMonths > 0 ? addMonths(input.startDate, input.gracePeriodMonths) : input.startDate;
+    input.gracePeriodMonths > 0
+      ? addMonths(input.startDate, input.gracePeriodMonths)
+      : input.startDate;
   const n = paymentCount(input.termMonths, input.frequency);
   const nAmortization =
     input.amortizationMonths > 0 ? paymentCount(input.amortizationMonths, input.frequency) : n;
   const series = (i: number) => paymentDate(input.firstPaymentDate, i, input.frequency);
 
   // Stable order by start date.
-  const order = input.deferrals.map((x, i) => ({ x, i })).sort((a, b) => compareIso(a.x.startDate, b.x.startDate) || a.i - b.i);
+  const order = input.deferrals
+    .map((x, i) => ({ x, i }))
+    .sort((a, b) => compareIso(a.x.startDate, b.x.startDate) || a.i - b.i);
   const applied = new Set<number>();
   const deferrals = new Map<number, DeferralSpan>();
   const dates: IsoDate[] = [];

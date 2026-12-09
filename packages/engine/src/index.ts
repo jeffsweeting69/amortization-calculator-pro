@@ -19,3 +19,9 @@ export {
   EVENT_TEXT,
   type CalculationOutcome,
 } from './calculate';
+export { positions, breakEven } from './netPosition';
+export * from './refinance';
+export * from './housing';
+export * from './solvers';
+export * from './debts';
+export * from './compareLoans';

@@ -1,0 +1,400 @@
+[
+ {
+  "input": {
+   "id": "refi-rate-drop-cash-costs",
+   "kind": "refinance",
+   "balance": "250000",
+   "currentRate": "7",
+   "remainingMonths": 300,
+   "closingDate": "2026-01-01",
+   "newRate": "6",
+   "newTermMonths": 360,
+   "closingCosts": "4000",
+   "pointsPercent": "1"
+  },
+  "expected": {
+   "currentPayment": "1766.95",
+   "currentInterest": "280083.50",
+   "newPayment": "1498.88",
+   "newInterest": "289593.37",
+   "points": "2500.00",
+   "refinanceCosts": "6500.00",
+   "paymentBreakEvenMonths": 25,
+   "breakEvenMonth": 33,
+   "lifetimeSavings": "-16009.87",
+   "newPayoffDate": "2056-01-01"
+  }
+ },
+ {
+  "input": {
+   "id": "refi-financed-costs-15y",
+   "kind": "refinance",
+   "balance": "180000",
+   "currentRate": "6.75",
+   "remainingMonths": 264,
+   "closingDate": "2026-03-15",
+   "newRate": "5.5",
+   "newTermMonths": 180,
+   "originationFees": "1200",
+   "closingCosts": "3500",
+   "pointsPercent": "0.5",
+   "financeCosts": true
+  },
+  "expected": {
+   "currentPayment": "1310.59",
+   "currentInterest": "165995.47",
+   "newPayment": "1516.74",
+   "newInterest": "87384.17",
+   "points": "928.14",
+   "refinanceCosts": "5628.14",
+   "paymentBreakEvenMonths": null,
+   "breakEvenMonth": 31,
+   "lifetimeSavings": "72983.16",
+   "newPayoffDate": "2041-03-15"
+  }
+ },
+ {
+  "input": {
+   "id": "refi-cash-out",
+   "kind": "refinance",
+   "balance": "300000",
+   "currentRate": "4",
+   "remainingMonths": 330,
+   "closingDate": "2026-01-01",
+   "newRate": "6.5",
+   "newTermMonths": 360,
+   "closingCosts": "5000",
+   "cashOut": "50000"
+  },
+  "expected": {
+   "currentPayment": "1500.33",
+   "currentInterest": "195109.78",
+   "newPayment": "2212.24",
+   "newInterest": "446404.05",
+   "points": "0.00",
+   "refinanceCosts": "5000.00",
+   "paymentBreakEvenMonths": null,
+   "breakEvenMonth": null,
+   "lifetimeSavings": "-256294.27",
+   "newPayoffDate": "2056-01-01"
+  }
+ },
+ {
+  "input": {
+   "id": "refi-overpaying-current",
+   "kind": "refinance",
+   "balance": "150000",
+   "currentRate": "8",
+   "remainingMonths": 240,
+   "currentPayment": "1500",
+   "closingDate": "2026-01-31",
+   "newRate": "6.25",
+   "newTermMonths": 240,
+   "closingCosts": "3000"
+  },
+  "expected": {
+   "currentPayment": "1500",
+   "currentInterest": "98012.06",
+   "newPayment": "1096.39",
+   "newInterest": "113134.84",
+   "points": "0.00",
+   "refinanceCosts": "3000.00",
+   "paymentBreakEvenMonths": 8,
+   "breakEvenMonth": 15,
+   "lifetimeSavings": "-18122.78",
+   "newPayoffDate": "2046-01-31"
+  }
+ },
+ {
+  "input": {
+   "id": "housing-pmi",
+   "kind": "housing",
+   "price": "400000",
+   "down": "40000",
+   "rate": "6.5",
+   "termMonths": 360,
+   "taxPercent": "1.2",
+   "insurance": "1800",
+   "pmiPercent": "0.5",
+   "hoa": "50"
+  },
+  "expected": {
+   "principalAndInterest": "2275.44",
+   "monthlyTotal": "3025.44",
+   "pmiMonthly": "150.00",
+   "pmiRequestAfter": 95,
+   "pmiAutomaticAfter": 109,
+   "pmiTotal": "16350.00",
+   "housingCost": "1051514.00"
+  }
+ },
+ {
+  "input": {
+   "id": "housing-pmi-with-extras",
+   "kind": "housing",
+   "price": "350000",
+   "down": "17500",
+   "rate": "6",
+   "termMonths": 360,
+   "taxPercent": "0.9",
+   "insurance": "1500",
+   "pmiPercent": "0.8",
+   "extras": [
+    {
+     "amount": "300",
+     "frequency": "per-payment",
+     "startDate": "2026-02-01"
+    }
+   ]
+  },
+  "expected": {
+   "principalAndInterest": "1993.51",
+   "monthlyTotal": "2602.68",
+   "pmiMonthly": "221.67",
+   "pmiRequestAfter": 70,
+   "pmiAutomaticAfter": 129,
+   "pmiTotal": "28595.43",
+   "housingCost": "722400.35"
+  }
+ },
+ {
+  "input": {
+   "id": "housing-no-pmi",
+   "kind": "housing",
+   "price": "500000",
+   "down": "100000",
+   "rate": "6.25",
+   "termMonths": 360,
+   "taxPercent": "1.5",
+   "insurance": "2400",
+   "pmiPercent": "0.5"
+  },
+  "expected": {
+   "principalAndInterest": "2462.87",
+   "monthlyTotal": "3287.87",
+   "pmiMonthly": "0.00",
+   "pmiRequestAfter": null,
+   "pmiAutomaticAfter": null,
+   "pmiTotal": "0.00",
+   "housingCost": "1183632.24"
+  }
+ },
+ {
+  "input": {
+   "id": "term-car",
+   "kind": "term",
+   "amount": "20000",
+   "rate": "7",
+   "payment": "500"
+  },
+  "expected": {
+   "months": 46,
+   "finalPayment": "341.25"
+  }
+ },
+ {
+  "input": {
+   "id": "term-mortgage",
+   "kind": "term",
+   "amount": "300000",
+   "rate": "6.5",
+   "payment": "2500"
+  },
+  "expected": {
+   "months": 195,
+   "finalPayment": "845.89"
+  }
+ },
+ {
+  "input": {
+   "id": "term-zero-rate",
+   "kind": "term",
+   "amount": "10000",
+   "rate": "0",
+   "payment": "333.33"
+  },
+  "expected": {
+   "months": 31,
+   "finalPayment": "0.10"
+  }
+ },
+ {
+  "input": {
+   "id": "target-20y",
+   "kind": "target",
+   "amount": "200000",
+   "rate": "6",
+   "termMonths": 360,
+   "target": "2046-01-01"
+  },
+  "expected": {
+   "extra": "233.77",
+   "payoffDate": "2046-01-01"
+  }
+ },
+ {
+  "input": {
+   "id": "target-car",
+   "kind": "target",
+   "amount": "30000",
+   "rate": "8",
+   "termMonths": 72,
+   "target": "2029-06-01"
+  },
+  "expected": {
+   "extra": "312.68",
+   "payoffDate": "2029-06-01"
+  }
+ },
+ {
+  "input": {
+   "id": "afford-pmi",
+   "kind": "afford",
+   "income": "10000",
+   "debts": "500",
+   "down": "40000",
+   "rate": "6.5",
+   "termMonths": 360,
+   "taxPercent": "1.2",
+   "insurance": "1800",
+   "pmiPercent": "0.5"
+  },
+  "expected": {
+   "maxPrice": "377300.00",
+   "totalHousing": "2799.81"
+  }
+ },
+ {
+  "input": {
+   "id": "afford-debt-limited",
+   "kind": "afford",
+   "income": "8000",
+   "debts": "1200",
+   "down": "100000",
+   "rate": "6",
+   "termMonths": 360,
+   "taxPercent": "1",
+   "insurance": "1200",
+   "pmiPercent": "0.5",
+   "hoa": "100"
+  },
+  "expected": {
+   "maxPrice": "304500.00",
+   "totalHousing": "1679.83"
+  }
+ },
+ {
+  "input": {
+   "id": "debts-three",
+   "kind": "debts",
+   "budget": "800",
+   "debts": [
+    {
+     "balance": "5000",
+     "rate": "22",
+     "min": "150"
+    },
+    {
+     "balance": "12000",
+     "rate": "7",
+     "min": "300"
+    },
+    {
+     "balance": "800",
+     "rate": "27",
+     "min": "35"
+    }
+   ]
+  },
+  "expected": {
+   "avalanche": {
+    "months": 25,
+    "totalInterest": "1926.97",
+    "payoffMonths": [
+     14,
+     25,
+     3
+    ]
+   },
+   "snowball": {
+    "months": 25,
+    "totalInterest": "1926.97",
+    "payoffMonths": [
+     14,
+     25,
+     3
+    ]
+   },
+   "minimums": {
+    "months": 52,
+    "totalInterest": "4838.88",
+    "payoffMonths": [
+     52,
+     46,
+     33
+    ]
+   }
+  }
+ },
+ {
+  "input": {
+   "id": "debts-order-differs",
+   "kind": "debts",
+   "budget": "1000",
+   "debts": [
+    {
+     "balance": "9000",
+     "rate": "24",
+     "min": "250"
+    },
+    {
+     "balance": "1500",
+     "rate": "12",
+     "min": "50"
+    },
+    {
+     "balance": "20000",
+     "rate": "5",
+     "min": "350"
+    },
+    {
+     "balance": "3000",
+     "rate": "18",
+     "min": "90"
+    }
+   ]
+  },
+  "expected": {
+   "avalanche": {
+    "months": 40,
+    "totalInterest": "5518.64",
+    "payoffMonths": [
+     22,
+     26,
+     40,
+     26
+    ]
+   },
+   "snowball": {
+    "months": 40,
+    "totalInterest": "6035.99",
+    "payoffMonths": [
+     27,
+     5,
+     40,
+     13
+    ]
+   },
+   "minimums": {
+    "months": 66,
+    "totalInterest": "11443.90",
+    "payoffMonths": [
+     65,
+     36,
+     66,
+     47
+    ]
+   }
+  }
+ }
+]

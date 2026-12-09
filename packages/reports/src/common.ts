@@ -1,4 +1,11 @@
-import { FREQUENCIES, compareResults, d, type LoanComparison, type LoanResult } from '@acp/engine';
+import {
+  EVENT_TEXT,
+  FREQUENCIES,
+  compareResults,
+  d,
+  type LoanComparison,
+  type LoanResult,
+} from '@acp/engine';
 
 /** Extra inputs a report can include beyond the main loan. */
 export interface ReportOptions {
@@ -27,6 +34,40 @@ export const SCHEDULE_COLUMNS = [
   'Cumulative interest',
   'Cumulative principal',
 ] as const;
+
+/**
+ * Columns added only when the loan uses them, so plain loans keep the classic layout: the rate
+ * (when it changes), unpaid interest (daily simple interest), and notes on payment events.
+ */
+export function optionalColumns(result: LoanResult) {
+  const rows = result.schedule;
+  return {
+    rate: new Set(rows.map((r) => r.ratePercent)).size > 1,
+    unpaid: rows.some((r) => d(r.unpaidInterest).gt(0)),
+    notes: rows.some((r) => r.events.length > 0),
+  };
+}
+
+export const OPTIONAL_HEADERS = {
+  rate: 'Rate (%)',
+  unpaid: 'Unpaid interest',
+  notes: 'Notes',
+} as const;
+
+export function eventNotes(row: LoanResult['schedule'][number]): string {
+  return row.events.map((e) => EVENT_TEXT[e]).join('; ');
+}
+
+/** Header row for the schedule in CSV and Excel. */
+export function scheduleHeaders(result: LoanResult): string[] {
+  const o = optionalColumns(result);
+  return [
+    ...SCHEDULE_COLUMNS,
+    ...(o.rate ? [OPTIONAL_HEADERS.rate] : []),
+    ...(o.unpaid ? [OPTIONAL_HEADERS.unpaid] : []),
+    ...(o.notes ? [OPTIONAL_HEADERS.notes] : []),
+  ];
+}
 
 export function loanTitle(result: LoanResult): string {
   return result.input.name.trim() || 'Loan';

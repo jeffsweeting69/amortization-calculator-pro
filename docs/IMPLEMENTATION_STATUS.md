@@ -124,7 +124,7 @@ months sooner.
 
 Phase 3, Advanced loan calculations, after approval.
 
-## Phase 3: Advanced loan calculations (complete, awaiting approval)
+## Phase 3: Advanced loan calculations (complete, approved)
 
 ### Completed features
 
@@ -196,3 +196,82 @@ paying the first payment 19 days late on a $500,000 daily-interest loan costs $1
 ### Recommended next phase
 
 Phase 4, Financial analysis, after approval.
+
+## Phase 4: Financial analysis (complete, awaiting approval)
+
+### Completed features
+
+- **Engine analysis modules**: net position and break-even, loan comparison metrics, refinance
+  analysis with alternatives, housing costs with PMI removal and automatic termination, term
+  for a payment, extra payment for a target date, affordability, and debt payoff (avalanche,
+  snowball, minimums only). All of them run loans through `calculateLoan`, so every figure
+  matches the single-loan calculator.
+- **Five standalone tools**, each with a worked example and its state in the URL:
+  - Loan Comparison (`/loan-comparison/`): up to 4 loans with price, down payment, rate, stated
+    APR, term, frequency, fees, financed fees and structure (fixed, interest-only, balloon);
+    affordability shown apart from cost of borrowing; balance chart; optional income.
+  - Refinance (`/refinance-calculator/`): starts from the remaining balance and term; payment
+    difference, costs, break-even, lifetime savings, cumulative savings chart, and alternatives
+    (shorter and longer terms, rate half a point either way); cash out, points, financed costs.
+  - Loan Term (`/loan-term-calculator/`), Affordability (`/affordability-calculator/`), Debt
+    Payoff (`/debt-payoff-calculator/`).
+- **Eight analyses on the shared loan workspace** (the loan follows the user between them):
+  Mortgage Calculator with taxes, insurance, PMI, HOA and other costs; Down Payment (3.5% to 25%
+  side by side); Loan Interest; Loan Balance; APR; Payment Frequency; Target Payoff; and the
+  What-If Lab (`/what-if/`: the seven quick tests from the spec, blank scenarios, duplicate,
+  clear and delete, up to 12 scenarios kept in the link).
+- **All 20 library calculators are live**; the hub has no "coming" items, and Loan Comparison,
+  Refinance and Mortgage Calculator are in the main navigation.
+- **Export columns (Phase 3 gap)**: PDF, Excel and CSV now add Rate, Unpaid interest and Notes
+  columns when the loan uses them, and the PDF lists when and why the payment changes.
+- Methodology page explains comparison, refinance break-even, PMI, target payoff, debt payoff
+  and affordability.
+
+### Calculation methods added
+
+See `docs/FINANCIAL_CALCULATION_SPEC.md`, "Phase 4 analysis".
+
+### Tests executed and results (2026-12-09)
+
+| Check                                                                                                        | Result         |
+| ------------------------------------------------------------------------------------------------------------ | -------------- |
+| Engine unit, golden, APR and property tests                                                                  | 161 / 161 pass |
+| Analysis golden cases from the independent Python model (refinance, PMI, term, target, affordability, debts) | 16 / 16 match  |
+| Loan golden schedules (one new case, see below)                                                              | 72 / 72 match  |
+| Comparison reconciles with single-loan runs; avalanche interest <= snowball over 40 random debt sets         | Pass           |
+| Report builders (3 new tests for the optional export columns)                                                | 14 / 14 pass   |
+| Web unit tests (what-if scenarios, refinance join, URL round trips)                                          | 36 / 36 pass   |
+| Playwright e2e, desktop and mobile: 58 scenarios incl. axe WCAG 2.2 AA and no sideways scroll on every page  | 116 / 116 pass |
+| ESLint, TypeScript, production build (28 routes)                                                             | Pass           |
+
+Spot checks: refinancing $280,000 with 27 years left at 7.25% ($1,971.74) into a 30-year loan at
+6.25% ($1,724.01) with $5,000 of costs breaks even in 22 months and saves $13,204.81 over its
+life; the comparison's first loan ($320,000 at 6.5%) shows $2,022.62, the same as the main
+calculator; the example debts are paid off in 27 months with avalanche ($2,508.30 interest)
+against $2,679.58 with snowball and 56 months with minimums only.
+
+### Issues found and fixed during testing
+
+- The Python reference truncated toward zero with `//`; it now rounds up, matching the engine.
+- The engine and the reference used different rules for the term needed for a payment; both now
+  require the last payment to be no larger than the others.
+- On phones, screen-reader-only labels inside the comparison table pushed the page sideways; the
+  scrollable table regions now contain them.
+- CI's randomized test found a Phase 3 edge case: with daily simple interest, an extra payment
+  could clear the balance while a few cents of unpaid interest were still owed. Extra money now
+  pays interest still owed before principal, in the engine and the Python reference, with a new
+  golden case (`p3-daily-simple-extra-pays-unpaid`).
+- A daily-interest export test used a term too short to carry unpaid interest; it now uses 30
+  years.
+
+### Known limitations
+
+- Escrow account analysis (shortage and surplus) and tax deductions are not modeled.
+- PMI follows the federal Homeowners Protection Act defaults; lenders may cancel earlier.
+- Comparison break-even is shown only when all loans have the same payment frequency.
+- The debt payoff order is fixed at the start; it does not re-sort as balances change.
+- The current loan in a refinance is monthly, with a fixed rate.
+
+### Recommended next phase
+
+Phase 5, Tracking and education, after approval.

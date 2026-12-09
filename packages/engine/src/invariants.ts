@@ -102,16 +102,20 @@ export function checkInvariants(schedule: RawSchedule, input: LoanInput): Invari
     (() => {
       const scheduled = rows.filter((r) => r.kind === 'scheduled' && !r.isFinal);
       if (!schedule.advanced)
-        return scheduled.filter((r) => !r.scheduledPayment.eq(regularPayment)).map((r) => `payment ${r.number}`);
+        return scheduled
+          .filter((r) => !r.scheduledPayment.eq(regularPayment))
+          .map((r) => `payment ${r.number}`);
       const failures: string[] = [];
       let previous: Decimal | null = null;
       for (const r of scheduled) {
         if (r.events.includes('interest-only')) {
-          if (!r.scheduledPayment.eq(r.interest) || r.unpaidInterest.gt(0)) failures.push(`payment ${r.number}`);
+          if (!r.scheduledPayment.eq(r.interest) || r.unpaidInterest.gt(0))
+            failures.push(`payment ${r.number}`);
           continue;
         }
         const explained = r.events.some((e) => e !== 'interest-only');
-        if (previous !== null && !r.scheduledPayment.eq(previous) && !explained) failures.push(`payment ${r.number}`);
+        if (previous !== null && !r.scheduledPayment.eq(previous) && !explained)
+          failures.push(`payment ${r.number}`);
         previous = r.scheduledPayment;
       }
       return failures;
@@ -140,7 +144,8 @@ export function checkInvariants(schedule: RawSchedule, input: LoanInput): Invari
         .map((a) => `adjustment at payment ${a.paymentNumber}`);
       for (const a of schedule.armAdjustments) {
         const next = rows.find((r) => r.paymentNumber === a.paymentNumber + 1);
-        if (next && !next.ratePercent.eq(a.ratePercent)) failures.push(`rate at payment ${a.paymentNumber + 1}`);
+        if (next && !next.ratePercent.eq(a.ratePercent))
+          failures.push(`rate at payment ${a.paymentNumber + 1}`);
       }
       return failures;
     })(),

@@ -12,12 +12,26 @@ const advancedArb = fc
     amountCents: fc.integer({ min: 100_000, max: 300_000_000 }),
     rateBps: fc.oneof(fc.constant(0), fc.integer({ min: 1, max: 2400 })),
     termMonths: fc.integer({ min: 12, max: 480 }),
-    frequency: fc.constantFrom('monthly', 'monthly', 'biweekly', 'weekly', 'quarterly', 'semimonthly'),
+    frequency: fc.constantFrom(
+      'monthly',
+      'monthly',
+      'biweekly',
+      'weekly',
+      'quarterly',
+      'semimonthly',
+    ),
     method: fc.constantFrom('standard', 'monthly-30-360', 'actual-days', 'daily-simple'),
     dayCount: fc.constantFrom('actual/365', 'actual/360', 'actual/actual'),
     startOffset: fc.integer({ min: 0, max: 3650 }),
     firstGap: fc.integer({ min: 10, max: 45 }),
-    rateChanges: fc.array(fc.record({ month: fc.integer({ min: 1, max: 480 }), day: fc.integer({ min: 0, max: 27 }), bps: fc.integer({ min: 0, max: 2400 }) }), { maxLength: 4 }),
+    rateChanges: fc.array(
+      fc.record({
+        month: fc.integer({ min: 1, max: 480 }),
+        day: fc.integer({ min: 0, max: 27 }),
+        bps: fc.integer({ min: 0, max: 2400 }),
+      }),
+      { maxLength: 4 },
+    ),
     keepPayment: fc.boolean(),
     arm: fc.option(
       fc.record({
@@ -25,19 +39,57 @@ const advancedArb = fc
         every: fc.constantFrom(1, 6, 12),
         index: fc.integer({ min: 0, max: 900 }),
         margin: fc.integer({ min: 100, max: 400 }),
-        caps: fc.tuple(fc.integer({ min: 0, max: 500 }), fc.integer({ min: 0, max: 200 }), fc.integer({ min: 0, max: 800 })),
+        caps: fc.tuple(
+          fc.integer({ min: 0, max: 500 }),
+          fc.integer({ min: 0, max: 200 }),
+          fc.integer({ min: 0, max: 800 }),
+        ),
         step: fc.constantFrom('0', '0.125', '0.25'),
-        indexMoves: fc.array(fc.record({ month: fc.integer({ min: 1, max: 360 }), bps: fc.integer({ min: 0, max: 1200 }) }), { maxLength: 3 }),
+        indexMoves: fc.array(
+          fc.record({
+            month: fc.integer({ min: 1, max: 360 }),
+            bps: fc.integer({ min: 0, max: 1200 }),
+          }),
+          { maxLength: 3 },
+        ),
       }),
       { nil: undefined },
     ),
     ioFraction: fc.oneof(fc.constant(0), fc.integer({ min: 1, max: 90 })),
     amortExtraMonths: fc.oneof(fc.constant(0), fc.integer({ min: 1, max: 240 })),
-    deferrals: fc.array(fc.record({ month: fc.integer({ min: 1, max: 400 }), months: fc.integer({ min: 1, max: 24 }), waive: fc.boolean() }), { maxLength: 2 }),
-    negAm: fc.option(fc.record({ pct: fc.integer({ min: 40, max: 110 }), cap: fc.integer({ min: 100, max: 160 }), recast: fc.constantFrom(12, 36, 60, 120), inc: fc.integer({ min: 0, max: 15 }) }), { nil: undefined }),
-    steps: fc.array(fc.record({ at: fc.integer({ min: 1, max: 480 }), pct: fc.integer({ min: 30, max: 200 }) }), { maxLength: 3 }),
-    recasts: fc.array(fc.record({ month: fc.integer({ min: 1, max: 400 }), pct: fc.integer({ min: 1, max: 60 }), fee: fc.integer({ min: 0, max: 100000 }) }), { maxLength: 2 }),
-    moves: fc.array(fc.record({ k: fc.integer({ min: 1, max: 480 }), shift: fc.integer({ min: -10, max: 10 }) }), { maxLength: 4 }),
+    deferrals: fc.array(
+      fc.record({
+        month: fc.integer({ min: 1, max: 400 }),
+        months: fc.integer({ min: 1, max: 24 }),
+        waive: fc.boolean(),
+      }),
+      { maxLength: 2 },
+    ),
+    negAm: fc.option(
+      fc.record({
+        pct: fc.integer({ min: 40, max: 110 }),
+        cap: fc.integer({ min: 100, max: 160 }),
+        recast: fc.constantFrom(12, 36, 60, 120),
+        inc: fc.integer({ min: 0, max: 15 }),
+      }),
+      { nil: undefined },
+    ),
+    steps: fc.array(
+      fc.record({ at: fc.integer({ min: 1, max: 480 }), pct: fc.integer({ min: 30, max: 200 }) }),
+      { maxLength: 3 },
+    ),
+    recasts: fc.array(
+      fc.record({
+        month: fc.integer({ min: 1, max: 400 }),
+        pct: fc.integer({ min: 1, max: 60 }),
+        fee: fc.integer({ min: 0, max: 100000 }),
+      }),
+      { maxLength: 2 },
+    ),
+    moves: fc.array(
+      fc.record({ k: fc.integer({ min: 1, max: 480 }), shift: fc.integer({ min: -10, max: 10 }) }),
+      { maxLength: 4 },
+    ),
     extraCents: fc.oneof(fc.constant(0), fc.integer({ min: 1, max: 100_000 })),
   })
   .map((x) => {
@@ -50,7 +102,8 @@ const advancedArb = fc
     const method = x.method === 'monthly-30-360' && !monthBased ? 'standard' : x.method;
     const daily = method === 'daily-simple';
     const term = Math.max(x.termMonths, 12);
-    const at = (month: number, day = 0) => addDays(addMonths(startDate, Math.min(month, term - 1)), day);
+    const at = (month: number, day = 0) =>
+      addDays(addMonths(startDate, Math.min(month, term - 1)), day);
     const level = amount.times(rate.div(1200).plus(1 / term)); // rough monthly payment, for scaling
     const loan: Record<string, unknown> = {
       loanAmount: amount.toFixed(2),
@@ -75,18 +128,29 @@ const advancedArb = fc
         periodicCapPercent: d(x.arm.caps[1]).div(100).toFixed(2),
         lifetimeCapPercent: d(x.arm.caps[2]).div(100).toFixed(2),
         roundingStepPercent: x.arm.step,
-        indexChanges: x.arm.indexMoves.map((m) => ({ date: at(m.month, 1), indexPercent: d(m.bps).div(100).toFixed(2) })),
+        indexChanges: x.arm.indexMoves.map((m) => ({
+          date: at(m.month, 1),
+          indexPercent: d(m.bps).div(100).toFixed(2),
+        })),
       };
     } else {
-      loan.rateChanges = x.rateChanges.map((c) => ({ date: at(c.month, c.day + 1), ratePercent: d(c.bps).div(100).toFixed(2) }));
+      loan.rateChanges = x.rateChanges.map((c) => ({
+        date: at(c.month, c.day + 1),
+        ratePercent: d(c.bps).div(100).toFixed(2),
+      }));
       loan.rateChangePayment = x.keepPayment ? 'keep' : 'recalculate';
     }
-    if (!useNegAm && !useSteps && x.ioFraction) loan.interestOnlyMonths = Math.max(1, Math.floor((term * x.ioFraction) / 100));
+    if (!useNegAm && !useSteps && x.ioFraction)
+      loan.interestOnlyMonths = Math.max(1, Math.floor((term * x.ioFraction) / 100));
     if (x.amortExtraMonths) loan.amortizationMonths = Math.min(600, term + x.amortExtraMonths);
     if (!useNegAm && !(daily && x.moves.length)) {
       loan.deferrals = x.deferrals
         .filter((f) => f.month < term - 2)
-        .map((f) => ({ startDate: at(f.month, 2), months: f.months, interest: f.waive ? 'waive' : 'capitalize' }));
+        .map((f) => ({
+          startDate: at(f.month, 2),
+          months: f.months,
+          interest: f.waive ? 'waive' : 'capitalize',
+        }));
     }
     if (useNegAm && x.negAm) {
       loan.negativeAmortization = {
@@ -99,7 +163,10 @@ const advancedArb = fc
     if (useSteps) {
       const seen = new Set<number>();
       loan.paymentSteps = x.steps
-        .map((s) => ({ fromPayment: Math.min(s.at, 12), amount: level.times(s.pct).div(100).toDecimalPlaces(2).toFixed(2) }))
+        .map((s) => ({
+          fromPayment: Math.min(s.at, 12),
+          amount: level.times(s.pct).div(100).toDecimalPlaces(2).toFixed(2),
+        }))
         .filter((s) => (seen.has(s.fromPayment) ? false : (seen.add(s.fromPayment), true)))
         .sort((a, b) => a.fromPayment - b.fromPayment);
       delete loan.interestOnlyMonths;
@@ -107,15 +174,30 @@ const advancedArb = fc
     if (!useNegAm && !useSteps) {
       loan.recasts = x.recasts
         .filter((r) => r.month < term)
-        .map((r) => ({ date: at(r.month, 3), amount: amount.times(r.pct).div(100).toDecimalPlaces(2).toFixed(2), fee: d(r.fee).div(100).toFixed(2) }));
+        .map((r) => ({
+          date: at(r.month, 3),
+          amount: amount.times(r.pct).div(100).toDecimalPlaces(2).toFixed(2),
+          fee: d(r.fee).div(100).toFixed(2),
+        }));
     }
     if (daily && !(loan.deferrals as unknown[] | undefined)?.length) {
-      loan.paymentDateChanges = [...new Map(x.moves.map((m) => [Math.min(m.k, 12), m.shift])).entries()]
+      loan.paymentDateChanges = [
+        ...new Map(x.moves.map((m) => [Math.min(m.k, 12), m.shift])).entries(),
+      ]
         .sort((a, b) => a[0] - b[0])
-        .map(([k, shift]) => ({ paymentNumber: k, date: addDays(addMonths(firstPaymentDate, k - 1), shift) }));
+        .map(([k, shift]) => ({
+          paymentNumber: k,
+          date: addDays(addMonths(firstPaymentDate, k - 1), shift),
+        }));
     }
     if (x.extraCents) {
-      loan.recurringExtras = [{ amount: d(x.extraCents).div(100).toFixed(2), frequency: 'per-payment', startDate: firstPaymentDate }];
+      loan.recurringExtras = [
+        {
+          amount: d(x.extraCents).div(100).toFixed(2),
+          frequency: 'per-payment',
+          startDate: firstPaymentDate,
+        },
+      ];
     }
     return loan;
   });
@@ -134,7 +216,13 @@ describe('Phase 3 structures keep every invariant', () => {
         expect(failed, JSON.stringify({ loan, failed })).toEqual([]);
         const s = r.result.summary;
         expect(r.result.schedule.at(-1)?.endingBalance).toBe('0.00');
-        expect(d(s.totalPayments).minus(s.openingBalance).minus(s.totalInterest).minus(sumFees(r.result.schedule)).eq(0)).toBe(true);
+        expect(
+          d(s.totalPayments)
+            .minus(s.openingBalance)
+            .minus(s.totalInterest)
+            .minus(sumFees(r.result.schedule))
+            .eq(0),
+        ).toBe(true);
       }),
       { numRuns: Number(process.env.PROPERTY_RUNS ?? 400) },
     );

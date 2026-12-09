@@ -30,30 +30,32 @@ describe('golden reference schedules', () => {
       expect(result.summary.requiredPayment).toBe(fix(expected.requiredPayment));
       expect(result.summary.capitalizedInterest).toBe(fix(expected.capitalizedInterest));
       expect(result.schedule).toHaveLength(expected.rows.length);
-      expected.rows.forEach(([num, date, begin, pay, interest, principal, end, unpaid = '0', fee = '0'], i) => {
-        const row = result.schedule[i]!;
-        expect({
-          num: row.kind === 'extra' ? 'x' : row.kind === 'deferral' ? 'd' : row.paymentNumber,
-          date: row.date,
-          begin: row.beginningBalance,
-          pay: row.totalPayment,
-          interest: row.interest,
-          principal: row.principal,
-          end: row.endingBalance,
-          unpaid: row.unpaidInterest,
-          fee: row.fees,
-        }).toEqual({
-          num,
-          date,
-          begin: fix(begin),
-          pay: fix(pay),
-          interest: fix(interest),
-          principal: fix(principal),
-          end: fix(end),
-          unpaid: fix(unpaid),
-          fee: fix(fee),
-        });
-      });
+      expected.rows.forEach(
+        ([num, date, begin, pay, interest, principal, end, unpaid = '0', fee = '0'], i) => {
+          const row = result.schedule[i]!;
+          expect({
+            num: row.kind === 'extra' ? 'x' : row.kind === 'deferral' ? 'd' : row.paymentNumber,
+            date: row.date,
+            begin: row.beginningBalance,
+            pay: row.totalPayment,
+            interest: row.interest,
+            principal: row.principal,
+            end: row.endingBalance,
+            unpaid: row.unpaidInterest,
+            fee: row.fees,
+          }).toEqual({
+            num,
+            date,
+            begin: fix(begin),
+            pay: fix(pay),
+            interest: fix(interest),
+            principal: fix(principal),
+            end: fix(end),
+            unpaid: fix(unpaid),
+            fee: fix(fee),
+          });
+        },
+      );
     });
   }
 });

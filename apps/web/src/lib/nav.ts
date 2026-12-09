@@ -11,9 +11,9 @@ export const PRIMARY_NAV: NavItem[] = [
   { label: 'Loan Calculator', href: '/loan-calculator/' },
   { label: 'Amortization Schedule', href: '/amortization-schedule/' },
   { label: 'Extra Payment Calculator', href: '/extra-payment-calculator/' },
-  { label: 'Loan Comparison', href: '/loan-comparison/', comingInPhase: 4 },
-  { label: 'Refinance Calculator', href: '/refinance-calculator/', comingInPhase: 4 },
-  { label: 'Mortgage Calculator', href: '/mortgage-calculator/', comingInPhase: 4 },
+  { label: 'Loan Comparison', href: '/loan-comparison/' },
+  { label: 'Refinance Calculator', href: '/refinance-calculator/' },
+  { label: 'Mortgage Calculator', href: '/mortgage-calculator/' },
   { label: 'Advanced Calculators', href: '/calculators/' },
   { label: 'Education Center', href: '/learn/', comingInPhase: 5 },
 ];

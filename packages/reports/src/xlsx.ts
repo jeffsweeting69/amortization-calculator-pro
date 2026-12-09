@@ -2,7 +2,9 @@ import { strToU8, zipSync } from 'fflate';
 import { toEpochDay, type LoanResult } from '@acp/engine';
 import {
   ESTIMATE_NOTICE,
-  SCHEDULE_COLUMNS,
+  eventNotes,
+  optionalColumns,
+  scheduleHeaders,
   comparisonRows,
   detailRows,
   loanTitle,
@@ -42,6 +44,8 @@ const STYLE_INDEX: Record<Style, number> = {
 const t = (v: string, s: Style = 'text'): Cell => ({ v, s });
 const money = (v: string): Cell => ({ v: Number(v), s: 'money' });
 const int = (v: number): Cell => ({ v, s: 'int' });
+/** A plain number with general formatting (rates keep their three decimals). */
+const num = (v: string): Cell => ({ v: Number(v), s: 'text' });
 /** Excel stores dates as days since 1899-12-30. */
 const date = (iso: string): Cell => ({ v: toEpochDay(iso) + 25569, s: 'date' });
 
@@ -148,6 +152,7 @@ export function writeXlsx(sheets: Sheet[]): Uint8Array {
 }
 
 function scheduleRows(result: LoanResult): Cell[][] {
+  const o = optionalColumns(result);
   return result.schedule.map((r) => [
     r.paymentNumber === null ? t(paymentLabel(r)) : int(r.paymentNumber),
     date(r.date),
@@ -161,6 +166,9 @@ function scheduleRows(result: LoanResult): Cell[][] {
     money(r.endingBalance),
     money(r.cumulativeInterest),
     money(r.cumulativePrincipal),
+    ...(o.rate ? [num(r.ratePercent)] : []),
+    ...(o.unpaid ? [money(r.unpaidInterest)] : []),
+    ...(o.notes ? [t(eventNotes(r))] : []),
   ]);
 }
 
@@ -203,9 +211,9 @@ export function buildXlsx(result: LoanResult, options: ReportOptions): Uint8Arra
   };
   const schedule: Sheet = {
     name: 'Amortization',
-    widths: [14, 13, 17, 17, 17, 17, 14, 14, 10, 17, 17, 17],
+    widths: [14, 13, 17, 17, 17, 17, 14, 14, 10, 17, 17, 17, 10, 16, 36],
     freezeRows: 1,
-    rows: [SCHEDULE_COLUMNS.map((h) => t(h, 'bold')), ...scheduleRows(result)],
+    rows: [scheduleHeaders(result).map((h) => t(h, 'bold')), ...scheduleRows(result)],
   };
   const extra: Sheet = {
     name: 'Extra Payments',

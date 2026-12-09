@@ -14,7 +14,12 @@ import type {
   ScheduleRow,
 } from './types';
 import { addMonths, compareIso, daysBetween, type IsoDate } from './dates';
-import { parseLoanInput, type ExtraApplication, type FieldError, type LoanInput } from './validation';
+import {
+  parseLoanInput,
+  type ExtraApplication,
+  type FieldError,
+  type LoanInput,
+} from './validation';
 
 export const ENGINE_VERSION = '0.1.0';
 
@@ -170,7 +175,9 @@ export function calculateValidated(
         : 'The rate changes on the dates you entered. A new rate applies to interest from its date (from the next period with the standard and 30/360 methods).',
     );
     assumptions.push(
-      input.rateChangePayment === 'recalculate' && !input.negativeAmortization && input.paymentSteps.length === 0
+      input.rateChangePayment === 'recalculate' &&
+        !input.negativeAmortization &&
+        input.paymentSteps.length === 0
         ? 'At each rate change the payment is recalculated to repay the balance by the original maturity date, assuming the new rate holds.'
         : 'The payment does not change when the rate changes, so the payoff date moves instead.',
     );
@@ -232,7 +239,10 @@ export function calculateValidated(
     lastScheduled.isFinal &&
     rows.length > 1 &&
     lastScheduled.scheduledPayment.gt(schedule.regularPayment.times(1.5).plus(1)) &&
-    (input.paymentSteps.length > 0 || input.negativeAmortization || input.rateChangePayment === 'keep' || input.paymentDateChanges.length > 0)
+    (input.paymentSteps.length > 0 ||
+      input.negativeAmortization ||
+      input.rateChangePayment === 'keep' ||
+      input.paymentDateChanges.length > 0)
   ) {
     warnings.push(
       `The scheduled payments do not repay the loan by the end of the term, so the final payment of ${money(lastScheduled.scheduledPayment)} pays off the rest.`,
@@ -442,7 +452,11 @@ export function calculateLoan(raw: unknown): CalculationOutcome {
   if (!parsed.ok) return parsed;
   const result = calculateValidated(parsed.input);
   const override = parsed.input.paymentOverride;
-  if (override !== undefined && d(override).gt(0) && d(override).lt(result.summary.requiredPayment)) {
+  if (
+    override !== undefined &&
+    d(override).gt(0) &&
+    d(override).lt(result.summary.requiredPayment)
+  ) {
     return {
       ok: false,
       errors: [

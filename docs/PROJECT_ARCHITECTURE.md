@@ -23,6 +23,12 @@ packages/engine/        @acp/engine: all financial calculations (no UI, storage 
   src/invariants.ts     reconciliation checks run on every schedule
   src/calculate.ts      calculateLoan(): validate -> schedule -> totals -> APR -> checks;
                         compareResults() for original vs changed loans
+  src/netPosition.ts    net position over time, break-even, cumulative savings
+  src/compareLoans.ts   side-by-side metrics for up to 4 loans
+  src/refinance.ts      analyzeRefinance(): current loan vs new loan and alternatives
+  src/housing.ts        taxes, insurance, PMI (removal and automatic end), HOA
+  src/solvers.ts        term for a payment, extra for a target date, affordability
+  src/debts.ts          avalanche, snowball and minimums-only debt payoff
   test/                 golden, APR, unit and property tests
 packages/reports/       @acp/reports: PDF (pdf-lib), Excel (own XLSX writer on fflate), CSV
 reference/              independent Python reference model and its golden output
@@ -30,10 +36,16 @@ apps/web/               Next.js static site (App Router, output: 'export')
   src/app/              routes: /, /loan-calculator/, /amortization-schedule/,
                         /extra-payment-calculator/, /reports/, /methodology/, /calculators/,
                         and seven advanced calculators (variable rate, interest-only, balloon,
-                        recast, negative amortization, daily interest, custom payments)
+                        recast, negative amortization, daily interest, custom payments),
+                        eight workspace analyses (mortgage, down payment, interest, balance,
+                        APR, payment frequency, target payoff, /what-if/), and five standalone
+                        tools (/loan-comparison/, /refinance-calculator/, /loan-term-calculator/,
+                        /affordability-calculator/, /debt-payoff-calculator/)
   src/components/       layout/, calculator/ (form, results, shared workspace),
                         extras/ (editor, comparison), advanced/ (structure editors, scenario
-                        and payment-change tables), schedule/, charts/ (Recharts), reports/
+                        and payment-change tables), analysis/ (housing, what-if lab and other
+                        workspace panels), tools/ (comparison, refinance, planners),
+                        schedule/, charts/ (Recharts), reports/
   src/lib/              form and URL state, scenario (original vs changed), advanced
                         comparisons and examples, calculator catalogue, schedule
                         summaries, chart data, formatting, navigation
@@ -82,8 +94,10 @@ failed checks.
   extra, a lump sum and actual-days interest: 1,350 rows plus its comparison and APR) takes about
   84 ms, and runs behind `useDeferredValue`. A worker is worth adding if Phase 3 methods push this
   past about 150 ms.
-- **No React Hook Form or Zustand yet.** One form and one loan fit in plain React state. They will be
-  added when scenarios (Phase 4) need shared state.
+- **No React Hook Form or Zustand.** Phase 4 scenarios did not need shared state after all: each
+  standalone tool keeps its own state in the URL through a small `useUrlState` hook, and what-if
+  scenarios are a packed URL parameter (`wi`) beside the workspace loan. This keeps every result
+  shareable with no account or storage.
 - **No TanStack Table.** The schedule needs grouping, filtering, search and sorting over at most a
   few thousand rows; a small typed helper (`lib/schedule.ts`, unit tested) does this with no
   dependency.

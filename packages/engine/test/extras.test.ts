@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { balanceAfterPayment, calculateLoan, compareResults, d, expandExtras, parseLoanInput } from '../src';
+import {
+  balanceAfterPayment,
+  calculateLoan,
+  compareResults,
+  d,
+  expandExtras,
+  parseLoanInput,
+} from '../src';
 
 const base = {
   loanAmount: '200000',
@@ -17,7 +24,10 @@ function calc(raw: Record<string, unknown>) {
 }
 
 describe('extra payment comparison', () => {
-  const withExtra = calc({ ...base, recurringExtras: [{ amount: '100', startDate: '2026-02-01' }] });
+  const withExtra = calc({
+    ...base,
+    recurringExtras: [{ amount: '100', startDate: '2026-02-01' }],
+  });
   const c = withExtra.extraPaymentComparison!;
 
   it('reports original and new payoff, interest, payments and cost', () => {
@@ -47,7 +57,10 @@ describe('extra payment comparison', () => {
   });
 
   it('never changes the original input', () => {
-    const raw = Object.freeze({ ...base, oneTimeExtras: Object.freeze([Object.freeze({ date: '2027-01-01', amount: '5000' })]) });
+    const raw = Object.freeze({
+      ...base,
+      oneTimeExtras: Object.freeze([Object.freeze({ date: '2027-01-01', amount: '5000' })]),
+    });
     const before = JSON.stringify(raw);
     calc(raw as unknown as Record<string, unknown>);
     expect(JSON.stringify(raw)).toBe(before);
@@ -55,7 +68,12 @@ describe('extra payment comparison', () => {
 
   it('compares any two results, such as monthly versus accelerated biweekly', () => {
     const monthly = calc(base);
-    const biweekly = calc({ ...base, frequency: 'biweekly', paymentOverride: '599.55', firstPaymentDate: '2026-01-15' });
+    const biweekly = calc({
+      ...base,
+      frequency: 'biweekly',
+      paymentOverride: '599.55',
+      firstPaymentDate: '2026-01-15',
+    });
     const cmp = compareResults(monthly, biweekly);
     expect(d(cmp.interestSaved).gt(0)).toBe(true);
     expect(cmp.timeSaved.months).toBeGreaterThan(50);
@@ -74,18 +92,29 @@ describe('application rules', () => {
   });
 
   it('applies on its own date as a separate row', () => {
-    const r = calc({ ...base, extraApplication: 'principal-on-date', oneTimeExtras: [{ date: '2026-02-15', amount: '10000' }] });
+    const r = calc({
+      ...base,
+      extraApplication: 'principal-on-date',
+      oneTimeExtras: [{ date: '2026-02-15', amount: '10000' }],
+    });
     const row = r.schedule[1]!;
     expect(row.kind).toBe('extra');
     expect(row.paymentNumber).toBeNull();
     expect(row.date).toBe('2026-02-15');
     expect(row.interest).toBe('0.00');
     expect(row.principal).toBe('10000.00');
-    expect(r.summary.numberOfPayments).toBe(r.schedule.filter((x) => x.kind === 'scheduled').length);
+    expect(r.summary.numberOfPayments).toBe(
+      r.schedule.filter((x) => x.kind === 'scheduled').length,
+    );
   });
 
   it('caps extra principal at the balance', () => {
-    const r = calc({ ...base, loanAmount: '10000', termMonths: 36, oneTimeExtras: [{ date: '2026-03-01', amount: '999999' }] });
+    const r = calc({
+      ...base,
+      loanAmount: '10000',
+      termMonths: 36,
+      oneTimeExtras: [{ date: '2026-03-01', amount: '999999' }],
+    });
     const last = r.schedule.at(-1)!;
     expect(last.endingBalance).toBe('0.00');
     expect(d(last.additionalPayment).lte(last.beginningBalance)).toBe(true);
@@ -102,17 +131,53 @@ describe('recurring extras', () => {
   const due = ['2026-02-01', '2027-02-01', '2028-02-01'];
 
   it('rises by a fixed amount each year', () => {
-    const x = expandExtras(input({ recurringExtras: [{ amount: '50', frequency: 'annual', startDate: '2026-02-01', increaseKind: 'amount', increaseValue: '25' }] }), due, '2028-02-01');
+    const x = expandExtras(
+      input({
+        recurringExtras: [
+          {
+            amount: '50',
+            frequency: 'annual',
+            startDate: '2026-02-01',
+            increaseKind: 'amount',
+            increaseValue: '25',
+          },
+        ],
+      }),
+      due,
+      '2028-02-01',
+    );
     expect(x.map((e) => e.amount.toFixed(2))).toEqual(['50.00', '75.00', '100.00']);
   });
 
   it('rises by a percentage each year', () => {
-    const x = expandExtras(input({ recurringExtras: [{ amount: '100', frequency: 'annual', startDate: '2026-02-01', increaseKind: 'percent', increaseValue: '10' }] }), due, '2028-02-01');
+    const x = expandExtras(
+      input({
+        recurringExtras: [
+          {
+            amount: '100',
+            frequency: 'annual',
+            startDate: '2026-02-01',
+            increaseKind: 'percent',
+            increaseValue: '10',
+          },
+        ],
+      }),
+      due,
+      '2028-02-01',
+    );
     expect(x.map((e) => e.amount.toFixed(2))).toEqual(['100.00', '110.00', '121.00']);
   });
 
   it('stops at the end date', () => {
-    const x = expandExtras(input({ recurringExtras: [{ amount: '10', frequency: 'monthly', startDate: '2026-01-15', endDate: '2026-04-14' }] }), due, '2028-02-01');
+    const x = expandExtras(
+      input({
+        recurringExtras: [
+          { amount: '10', frequency: 'monthly', startDate: '2026-01-15', endDate: '2026-04-14' },
+        ],
+      }),
+      due,
+      '2028-02-01',
+    );
     expect(x.map((e) => e.date)).toEqual(['2026-01-15', '2026-02-15', '2026-03-15']);
   });
 });
@@ -135,7 +200,13 @@ describe('payment override', () => {
 
 describe('balance lookups with extra rows', () => {
   it('finds the balance after a scheduled payment number', () => {
-    const r = calc({ ...base, extraApplication: 'principal-on-date', oneTimeExtras: [{ date: '2026-02-15', amount: '10000' }] });
-    expect(balanceAfterPayment(r, 2)).toBe(r.schedule.find((x) => x.paymentNumber === 2)!.endingBalance);
+    const r = calc({
+      ...base,
+      extraApplication: 'principal-on-date',
+      oneTimeExtras: [{ date: '2026-02-15', amount: '10000' }],
+    });
+    expect(balanceAfterPayment(r, 2)).toBe(
+      r.schedule.find((x) => x.paymentNumber === 2)!.endingBalance,
+    );
   });
 });
