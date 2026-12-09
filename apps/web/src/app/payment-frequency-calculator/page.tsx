@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { LoanCalculator } from '@/components/calculator/LoanCalculator';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/payment-frequency-calculator/',
   title: 'Payment Frequency Calculator',
   description:
     'Compare monthly, semimonthly, biweekly, weekly and accelerated payment schedules for the same loan. Free, no registration.',
-};
+});
 
 export default function PaymentFrequencyCalculatorPage() {
   return (

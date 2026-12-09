@@ -217,7 +217,14 @@ function Collapsible({
  * The calculator workspace. Every keystroke recalculates through the shared engine; nothing is
  * sent anywhere. The loan lives in the page URL, so the links between pages keep the same loan.
  */
-export function LoanCalculator({ variant = 'loan' }: { variant?: WorkspaceVariant }) {
+export function LoanCalculator({
+  variant = 'loan',
+  example,
+}: {
+  variant?: WorkspaceVariant;
+  /** Starting values when the address has no loan (landing pages for a loan type). */
+  example?: Partial<FormState>;
+}) {
   const withPrepayments = variant !== 'loan';
   const advanced = isAdvanced(variant) ? ADVANCED[variant] : null;
   const analysis = isAnalysis(variant) ? ANALYSIS[variant] : null;
@@ -231,7 +238,9 @@ export function LoanCalculator({ variant = 'loan' }: { variant?: WorkspaceVarian
     setExtra,
   } = useLoanWorkspace(
     withPrepayments,
-    isAdvanced(variant) ? (first) => variantPreset(variant, first) : analysis?.preset,
+    isAdvanced(variant)
+      ? (first) => variantPreset(variant, first)
+      : (analysis?.preset ?? (example ? () => example : undefined)),
   );
   const deferred = useDeferredValue(form);
   const scenarios = useMemo(

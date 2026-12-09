@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { LoanCalculator } from '@/components/calculator/LoanCalculator';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/mortgage-recast-calculator/',
   title: 'Mortgage Recast Calculator',
   description:
     'Mortgage recast calculator: new payment after a lump sum, recast fee, and comparison with prepaying without a recast. Free, no registration.',
-};
+});
 
 export default function MortgageRecastCalculatorPage() {
   return (

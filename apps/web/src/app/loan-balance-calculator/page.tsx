@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { LoanCalculator } from '@/components/calculator/LoanCalculator';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/loan-balance-calculator/',
   title: 'Loan Balance Calculator',
   description:
     'Remaining loan balance after any payment or on any date, from the full amortization schedule. Free, no registration.',
-};
+});
 
 export default function LoanBalanceCalculatorPage() {
   return (

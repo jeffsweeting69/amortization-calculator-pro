@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { LoanCalculator } from '@/components/calculator/LoanCalculator';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/loan-interest-calculator/',
   title: 'Loan Interest Calculator',
   description:
     'Total interest, interest by year and how front-loaded the interest is on any US loan. Free, no registration.',
-};
+});
 
 export default function LoanInterestCalculatorPage() {
   return (

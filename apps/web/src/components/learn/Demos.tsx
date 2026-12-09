@@ -1,17 +1,8 @@
 'use client';
 
+import { StackedBarChart } from '@/components/charts/lazy';
 import { calculateLoan, type LoanResult } from '@acp/engine';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { Text } from '@/components/advanced/Editors';
 import { DEFAULT_FORM, toEngineInput, type FormState } from '@/lib/form';
 import { formatDate, formatMoney, formatPercent } from '@/lib/format';
@@ -326,38 +317,15 @@ function Yearly() {
       {result ? (
         <>
           <div className="mt-4 h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-                <CartesianGrid stroke="#e5e7eb" vertical={false} />
-                <XAxis
-                  dataKey="year"
-                  stroke="#e5e7eb"
-                  tick={{ fill: '#6b7280', fontSize: 12 }}
-                  tickLine={false}
-                  minTickGap={24}
-                />
-                <YAxis
-                  width={64}
-                  stroke="#e5e7eb"
-                  tick={{ fill: '#6b7280', fontSize: 12 }}
-                  tickLine={false}
-                  axisLine={false}
-                  tickFormatter={(v: number) => `$${Math.round(v).toLocaleString('en-US')}`}
-                />
-                <Tooltip formatter={(v) => formatMoney(Number(v).toFixed(2))} />
-                <Legend />
-                <Bar dataKey="Interest" stackId="a" fill={C.interest} isAnimationActive={false} />
-                <Bar
-                  dataKey="Principal"
-                  stackId="a"
-                  fill={C.principal}
-                  stroke="#fff"
-                  strokeWidth={1}
-                  radius={[4, 4, 0, 0]}
-                  isAnimationActive={false}
-                />
-              </BarChart>
-            </ResponsiveContainer>
+            <StackedBarChart
+              data={data}
+              xKey="year"
+              series={[
+                { key: 'Interest', name: 'Interest', color: C.interest },
+                { key: 'Principal', name: 'Principal', color: C.principal },
+              ]}
+              yFormatter={(v) => `$${Math.round(v).toLocaleString('en-US')}`}
+            />
           </div>
           <details className="mt-2 text-sm">
             <summary className="cursor-pointer font-medium text-primary">

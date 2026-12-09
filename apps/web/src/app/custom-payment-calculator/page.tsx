@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { LoanCalculator } from '@/components/calculator/LoanCalculator';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/custom-payment-calculator/',
   title: 'Deferment and Custom Payment Calculator',
   description:
     'Loan calculator for deferment, forbearance and graduated or custom payment amounts. Free, no registration.',
-};
+});
 
 export default function CustomPaymentCalculatorPage() {
   return (

@@ -15,6 +15,13 @@ const TITLES = new Map<string, string>([
 ]);
 for (const c of [...SPEC_CALCULATORS, ...MORE_CALCULATORS])
   if (c.href && !TITLES.has(c.href)) TITLES.set(c.href, c.name);
+// Search landing pages that are not in the catalogue (kept here so every page avoids loading their text).
+for (const [path, title] of [
+  ['/mortgage-amortization-schedule/', 'Mortgage amortization schedule'],
+  ['/auto-loan-calculator/', 'Auto loan amortization calculator'],
+  ['/personal-loan-calculator/', 'Personal loan calculator'],
+] as const)
+  if (!TITLES.has(path)) TITLES.set(path, title);
 
 /** Calculator pages a scenario can be saved from, with their display names. */
 export function calculatorTitle(path: string): string | null {

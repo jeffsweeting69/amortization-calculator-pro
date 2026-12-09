@@ -9,13 +9,11 @@ import {
   type FormState,
 } from '@/lib/form';
 import { computeScenario } from '@/lib/scenario';
+import { localToday } from '@/lib/today';
 
 const EXTRA_KEYS = ['wi'] as const;
 
-export function localToday(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-}
+export { localToday };
 
 /**
  * Form state shared by every calculator page. The loan lives in the page URL, so moving between
@@ -45,12 +43,16 @@ export function useLoanWorkspace(
     setExtras(
       Object.fromEntries(EXTRA_KEYS.filter((k) => params.has(k)).map((k) => [k, params.get(k)!])),
     );
-    ready.current = true;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- runs once on load
 
   // Keep the URL in step with the form (no history entries, no network).
+  // Its first run sees the placeholder form from before the restore above, so it skips that run;
+  // writing then would briefly put the default loan in the URL.
   useEffect(() => {
-    if (!ready.current) return;
+    if (!ready.current) {
+      ready.current = true;
+      return;
+    }
     const next = formToSearch(form);
     const params = new URLSearchParams(next);
     for (const [k, v] of Object.entries(extras)) if (v) params.set(k, v);

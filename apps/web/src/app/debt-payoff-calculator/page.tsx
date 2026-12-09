@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { DebtPayoffCalculator } from '@/components/tools/Planners';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/debt-payoff-calculator/',
   title: 'Debt Payoff Calculator: Avalanche vs Snowball',
   description:
     'Debt payoff planner comparing avalanche, snowball and minimum payments: debt-free date and total interest. Free, no registration.',
-};
+});
 
 export default function DebtPayoffCalculatorPage() {
   return (

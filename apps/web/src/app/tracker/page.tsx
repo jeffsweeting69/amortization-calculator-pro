@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { PaymentTracker } from '@/components/tracker/PaymentTracker';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/tracker/',
   title: 'Payment Tracker',
   description:
     'Track the payments you actually made against the projected amortization schedule, with lender-confirmed balances kept apart from estimates. Stored only in your browser.',
-};
+});
 
 export default function TrackerPage() {
   return (

@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { MORE_CALCULATORS, SPEC_CALCULATORS } from '@/lib/calculators';
 import { CalculatorList } from './CalculatorList';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/calculators/',
   title: 'Advanced Loan Calculators',
   description:
     'Free loan calculators for ARMs, interest-only, balloon, recast, negative amortization, daily simple interest, deferment and more. No registration.',
-};
+});
 
 export default function CalculatorsPage() {
   return (

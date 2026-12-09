@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { LoanCalculator } from '@/components/calculator/LoanCalculator';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/daily-interest-calculator/',
   title: 'Daily Simple Interest Calculator',
   description:
     'Daily simple interest calculator for auto and personal loans: effect of early and late payments on interest and the final payment. Free, no registration.',
-};
+});
 
 export default function DailyInterestCalculatorPage() {
   return (

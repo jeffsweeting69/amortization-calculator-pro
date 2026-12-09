@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { LoanCalculator } from '@/components/calculator/LoanCalculator';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/variable-rate-calculator/',
   title: 'Variable Rate and ARM Calculator',
   description:
     'Variable-rate and ARM loan calculator with index, margin, initial, periodic and lifetime caps, rate floor, and comparison with a fixed rate. Free, no registration.',
-};
+});
 
 export default function VariableRateCalculatorPage() {
   return (

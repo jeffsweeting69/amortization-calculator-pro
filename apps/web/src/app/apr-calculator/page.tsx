@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { LoanCalculator } from '@/components/calculator/LoanCalculator';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/apr-calculator/',
   title: 'APR and Fee Calculator',
   description:
     'Compute APR from the interest rate and loan fees using the Regulation Z actuarial method. Free, no registration.',
-};
+});
 
 export default function AprCalculatorPage() {
   return (

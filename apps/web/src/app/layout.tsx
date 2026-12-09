@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     template: '%s | Amortization Calculator Pro',
   },
   description:
-    'Free professional loan calculator. Payment, full amortization schedule, total interest, payoff date and Regulation Z APR. No registration, no paywalls; calculations run in your browser.',
+    'Free professional loan calculator: payment, amortization schedule, total interest, payoff date and APR. No registration, no paywalls; runs in your browser.',
   applicationName: 'Amortization Calculator Pro',
 };
 
@@ -35,7 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <SiteHeader />
-        <main id="main" className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        <main id="main" tabIndex={-1} className="mx-auto max-w-7xl px-4 py-8 outline-none sm:px-6">
           <SaveScenarioBar />
           {children}
         </main>

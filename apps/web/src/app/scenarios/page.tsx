@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { SavedScenarios } from '@/components/saved/SavedScenarios';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/scenarios/',
   title: 'Saved Scenarios',
   description:
     'Loan scenarios saved in your own browser: open, rename, duplicate, compare, back up and restore. No account, nothing uploaded.',
-};
+});
 
 export default function ScenariosPage() {
   return (

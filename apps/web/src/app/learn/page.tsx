@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import Link from 'next/link';
 import { TOPICS } from '@/lib/learn';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/learn/',
   title: 'Education Center',
   description:
     'Plain-English guides to amortization, interest, APR, extra payments, refinancing and more, each with an interactive example. Free, no registration.',
-};
+});
 
 export default function LearnPage() {
   return (

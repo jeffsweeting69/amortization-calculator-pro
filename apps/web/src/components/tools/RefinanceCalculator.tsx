@@ -1,17 +1,8 @@
 'use client';
 
+import { LineSeriesChart } from '@/components/charts/lazy';
 import { addMonths, analyzeRefinance, d, money, type RefinanceAnalysis } from '@acp/engine';
 import { useMemo } from 'react';
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { DateInput, Section, Text } from '@/components/advanced/Editors';
 import { Stat } from '@/components/calculator/Results';
 import { localToday } from '@/components/calculator/useLoanWorkspace';
@@ -414,39 +405,15 @@ function RefinanceResults({ a }: { a: RefinanceAnalysis }) {
           </p>
         </figcaption>
         <div className="mt-4 h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={series} margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
-              <CartesianGrid stroke="#e5e7eb" vertical={false} />
-              <XAxis
-                dataKey="k"
-                stroke="#e5e7eb"
-                tick={{ fill: '#6b7280', fontSize: 12 }}
-                tickLine={false}
-                minTickGap={32}
-              />
-              <YAxis
-                tickFormatter={(v: number) => `$${Math.round(v / 1000)}k`}
-                width={56}
-                stroke="#e5e7eb"
-                tick={{ fill: '#6b7280', fontSize: 12 }}
-                tickLine={false}
-                axisLine={false}
-              />
-              <ReferenceLine y={0} stroke="#6b7280" />
-              <Tooltip
-                formatter={(v) => formatMoney(Number(v).toFixed(2))}
-                labelFormatter={(k) => `Month ${k}`}
-              />
-              <Line
-                name="Savings"
-                dataKey="v"
-                stroke="#257de0"
-                strokeWidth={2}
-                dot={false}
-                isAnimationActive={false}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+          <LineSeriesChart
+            data={series}
+            xKey="k"
+            series={[{ key: 'v', name: 'Savings', color: '#257de0' }]}
+            yFormatter={(v) => `$${Math.round(v / 1000)}k`}
+            tooltipLabel={(k) => `Month ${k}`}
+            zeroLine
+            legend={false}
+          />
         </div>
         <details className="mt-3 text-sm">
           <summary className="cursor-pointer font-medium text-primary">

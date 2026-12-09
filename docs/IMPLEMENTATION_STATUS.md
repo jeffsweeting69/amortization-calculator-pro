@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-12-09. Current phase: **1 complete, awaiting owner approval for Phase 2.**
+Last updated: 2026-12-09. Current phase: **6 complete and approved; all phases done. Not deployed: hosting and domain are open owner decisions, see [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).**
 
 ## Phase 1: Foundation (complete, approved)
 
@@ -276,7 +276,7 @@ against $2,679.58 with snowball and 56 months with minimums only.
 
 Phase 5, Tracking and education, after approval.
 
-## Phase 5: Tracking and education (complete, awaiting approval)
+## Phase 5: Tracking and education (complete, approved)
 
 ### Completed features
 
@@ -356,3 +356,90 @@ loan calculator.
 ### Recommended next phase
 
 Phase 6, Production readiness, after approval.
+
+## Phase 6: Production readiness (complete, approved)
+
+### Completed features
+
+- **Accuracy audit.** `packages/engine/test/audit.test.ts` maps every test category in spec
+  section 21 to the golden cases that cover it and every required invariant to the checks that
+  enforce it, and fails if a mapping points at nothing. It also checks determinism, that inputs
+  are never mutated, and that the Phase 4 regression case stays in the golden set.
+- **8 SEO pages** with a working calculator, a guide, FAQs, related links, unique title and
+  description, and WebApplication plus FAQPage structured data: Free Amortization Calculator
+  (home), Free Loan Payment Calculator, Free Mortgage Amortization Schedule, Free Auto Loan
+  Amortization Calculator, Free Personal Loan Calculator, Extra Payment Calculator, Loan
+  Comparison Calculator, Refinance Calculator. Three of these are new pages; five are the
+  existing tools with the landing content added.
+- Every page has its own title, description and (once a domain is set) canonical and social
+  links; `sitemap.xml`, `robots.txt`, a privacy page and a site icon.
+- **Security.** Content Security Policy on every page, security headers file for the host,
+  dependency audit clean. See [SECURITY_REVIEW.md](SECURITY_REVIEW.md).
+- **Performance.** Charts and browser storage load only when used. First-load JavaScript
+  (gzipped): text pages 244 to 178 KB, comparison 382 to 249 KB, refinance 385 to 255 KB,
+  tracker 388 to 256 KB, guides 386 to 248 KB, calculators 275 to 268 KB.
+- **Accessibility and mobile.** One automated check runs on all 49 pages, desktop and phone:
+  axe WCAG 2.2 AA, exactly one heading level 1, no sideways scroll at 320 px and on a phone, no
+  console errors, no policy violations and no outside requests. Skip link and menu tested by
+  keyboard; animations respect reduced motion.
+- `BASE_URL=... pnpm e2e` runs the whole suite against a deployed site.
+- Docs: [SECURITY_REVIEW.md](SECURITY_REVIEW.md), [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md),
+  competitor review at launch in [COMPETITIVE_ANALYSIS.md](COMPETITIVE_ANALYSIS.md), and updates
+  to the architecture, roadmap and README.
+
+### Tests executed and results (2026-12-09)
+
+| Suite                                                                                                | Result                   |
+| ---------------------------------------------------------------------------------------------------- | ------------------------ |
+| Engine: golden cases (72 loans, analysis cases), property, invariant, APR and the new 21 audit tests | 190 / 190 pass           |
+| Reports (PDF, XLSX, CSV)                                                                             | 14 / 14 pass             |
+| Web unit tests (incl. the route list matches the app, every landing page can be saved)               | 44 / 44 pass             |
+| Playwright e2e, desktop and mobile, incl. the site-wide checks on all 49 pages                       | 304 / 304 pass           |
+| `pnpm audit` (production and all dependencies)                                                       | No known vulnerabilities |
+| ESLint, TypeScript, production build (49 pages plus sitemap and robots)                              | Pass                     |
+
+### Final acceptance criteria (spec section 24)
+
+| Criterion                                            | Evidence                                                                                                                                                                          |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every core calculator functions                      | All 20 calculators listed on the hub and opened by e2e ("the hub lists all 20 calculators, each one live"); site checks load all 49 pages without errors                          |
+| The engine produces accurate schedules               | 72 golden schedules match an independent Python model to the cent, every row; published payments and Regulation Z Appendix J examples match; audit maps every section 21 category |
+| Extra payment scenarios work                         | Golden cases for recurring, one-time and stepped extras under three application rules; e2e "adds a recurring extra and shows the savings"                                         |
+| Loan comparisons are consistent                      | e2e "the comparison reconciles with the single-loan calculator"; saved-scenario comparison shows the same payments as the calculator                                              |
+| Refinancing accounts for fees and remaining balances | Analysis golden cases from the Python model; e2e "refinance starts from the remaining balance and term"; break-even includes closing costs                                        |
+| Charts update dynamically                            | New e2e "charts update when the loan changes" (term 30 to 15 years moves the chart data from 2056 to 2041)                                                                        |
+| PDF, Excel and CSV exports work                      | 14 report tests; e2e "downloads PDF, Excel and CSV built in the browser" checks the files' contents                                                                               |
+| Desktop and mobile layouts work                      | Every e2e test runs on desktop Chrome and Pixel 7; no sideways scroll on any page at 320 px                                                                                       |
+| No registration                                      | e2e "home page shows the calculator with no sign-up"; no account code exists; saved data is local                                                                                 |
+| No paywalls                                          | No payment, lock or upgrade code; every tool and export is reachable in e2e without any step                                                                                      |
+| Assumptions disclosed                                | Methodology page (e2e "methodology page explains the methods"); every result names its method, day count, rounding and assumptions                                                |
+| Automated calculation tests pass                     | 190 engine and 14 report tests pass; CI checks the golden files are fresh                                                                                                         |
+| Production build succeeds                            | `pnpm check` and CI build pass                                                                                                                                                    |
+| Documentation complete                               | Architecture, calculation spec, roadmap, status, competitive analysis, security review, launch checklist, README                                                                  |
+
+### Issues found and fixed during testing
+
+- The site had no icon, so every page made a failing request for `favicon.ico`.
+- Recharts chart areas could take keyboard focus while hidden from screen readers; they are now
+  exposed with a data table beside them.
+- A guide referred to schedule "highlights" and a help page to a "More options" button that do
+  not exist; the text now matches the interface.
+- On loading a shared link, the address bar briefly held the default example loan before the
+  shared loan was restored; a click on "Track payments" in that moment tracked the wrong loan
+  (seen as an occasional tracker test failure). The URL is now written only after the restore,
+  and a new test fails if any intermediate address holds another loan.
+- Several page descriptions were too long for search results; all are now 170 characters or
+  fewer, and unique.
+
+### Known limitations
+
+- Not deployed. Canonical links and the sitemap are empty until a domain is set at build time.
+- Calculator pages still spend about 1.2 seconds of main-thread work on a 4x-slowed phone CPU
+  while the first schedule renders. It does not delay the first paint (about 0.3 s) but could
+  be reduced later with a Web Worker or a shorter first render of the schedule.
+- The competitor review is from public pages, not a hands-on test of every competitor input.
+- No contact channel, analytics or terms page: owner decisions.
+
+### Recommended next phase
+
+Launch, once the owner decides the items in [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).

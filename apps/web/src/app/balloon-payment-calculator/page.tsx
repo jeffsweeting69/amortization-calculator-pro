@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { LoanCalculator } from '@/components/calculator/LoanCalculator';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/balloon-payment-calculator/',
   title: 'Balloon Payment Calculator',
   description:
     'Balloon payment calculator: monthly payment, balloon amount due at the end of the term, and total interest. Free, no registration.',
-};
+});
 
 export default function BalloonPaymentCalculatorPage() {
   return (

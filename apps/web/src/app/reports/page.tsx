@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { LoanCalculator } from '@/components/calculator/LoanCalculator';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/reports/',
   title: 'Loan Reports and Downloads',
   description:
     'Download a free PDF loan report, an Excel workbook or a CSV amortization schedule. Created on your device; nothing is uploaded.',
-};
+});
 
 export default function ReportsPage() {
   return (

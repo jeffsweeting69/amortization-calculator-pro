@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import Link from 'next/link';
 import { Glossary } from '@/components/learn/Glossary';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/learn/glossary/',
   title: 'Financial Glossary',
   description: 'Plain-English definitions of loan and mortgage terms, from amortization to 30/360.',
-};
+});
 
 export default function GlossaryPage() {
   return (

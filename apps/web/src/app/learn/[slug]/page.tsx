@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Demo } from '@/components/learn/Demos';
 import { TOPICS, topic } from '@/lib/learn';
+import { pageMetadata } from '@/lib/site';
 
 export const dynamicParams = false;
 
@@ -16,7 +17,9 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const t = topic((await params).slug);
-  return t ? { title: t.title, description: t.summary } : {};
+  return t
+    ? pageMetadata({ path: `/learn/${t.slug}/`, title: t.title, description: t.summary })
+    : {};
 }
 
 export default async function TopicPage({ params }: { params: Promise<{ slug: string }> }) {

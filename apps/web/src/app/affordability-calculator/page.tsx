@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { AffordabilityCalculator } from '@/components/tools/Planners';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/affordability-calculator/',
   title: 'Mortgage Affordability Calculator',
   description:
     'How much house you can afford from income, debts, down payment, rate, taxes, insurance and PMI. Free, no registration.',
-};
+});
 
 export default function AffordabilityCalculatorPage() {
   return (

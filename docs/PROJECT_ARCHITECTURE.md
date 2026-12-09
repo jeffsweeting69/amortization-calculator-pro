@@ -86,6 +86,22 @@ user downloads and imports; an import adds new items and replaces an existing on
 file's copy is newer. Nothing is sent over the network. Accounts and cross-device sync stay out
 of scope by owner decision; the backup file covers moving data.
 
+## Production layer (Phase 6)
+
+- **Routes.** `lib/routes.ts` lists all 49 pages; a unit test checks it against the `app`
+  folder, and the e2e site checks, sitemap and launch checks all read it.
+- **Metadata.** `lib/site.ts` builds each page's title, description, canonical link and social
+  tags (`pageMetadata`). Canonical and social URLs, and the sitemap, appear only when
+  `NEXT_PUBLIC_SITE_URL` is set at build time, so no placeholder domain ships.
+- **SEO landing pages.** `lib/seo.ts` holds the copy for the 8 landing pages (intro, guide
+  sections, FAQs, related links, an example loan). `components/seo/Landing.tsx` wraps each
+  calculator with that copy and emits WebApplication and FAQPage structured data.
+- **Security.** `scripts/csp.mjs` runs after `next build` and adds a Content Security Policy
+  meta tag with hashes of each page's inline scripts. `public/_headers` holds the headers a
+  meta tag cannot set. See [SECURITY_REVIEW.md](SECURITY_REVIEW.md).
+- **Lazy charts.** Recharts loads on demand through `components/charts/lazy.tsx`, and the save
+  bar imports storage only when used, which keeps text pages near 180 KB of JavaScript.
+
 ## Key decisions
 
 | Decision                                                                        | Reason                                                                                      |

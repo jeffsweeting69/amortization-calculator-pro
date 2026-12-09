@@ -24,4 +24,5 @@ export const SECONDARY_NAV: NavItem[] = [
   { label: 'Payment Tracker', href: '/tracker/' },
   { label: 'Reports & Downloads', href: '/reports/' },
   { label: 'Help & Tutorials', href: '/help/' },
+  { label: 'Privacy', href: '/privacy/' },
 ];
