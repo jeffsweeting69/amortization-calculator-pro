@@ -22,9 +22,13 @@ function parseHeadersFile(text: string) {
 }
 
 describe('hosting config', () => {
-  it('vercel.json sends the same security headers as public/_headers', () => {
+  // The Vercel project may use the repo root or apps/web as its root directory; each has a config.
+  it.each([
+    ['vercel.json', 'apps/web/out'],
+    ['apps/web/vercel.json', 'out'],
+  ])('%s sends the same security headers as public/_headers', (config, output) => {
     const file = parseHeadersFile(readFileSync(resolve(root, 'apps/web/public/_headers'), 'utf8'));
-    const vercel = JSON.parse(readFileSync(resolve(root, 'vercel.json'), 'utf8')) as {
+    const vercel = JSON.parse(readFileSync(resolve(root, config), 'utf8')) as {
       outputDirectory: string;
       headers: { source: string; headers: { key: string; value: string }[] }[];
     };
@@ -36,6 +40,6 @@ describe('hosting config', () => {
     );
     expect(fromVercel['/*']).toEqual(file['/*']);
     expect(fromVercel['/_next/static/*']).toEqual(file['/_next/static/*']);
-    expect(vercel.outputDirectory).toBe('apps/web/out');
+    expect(vercel.outputDirectory).toBe(output);
   });
 });
