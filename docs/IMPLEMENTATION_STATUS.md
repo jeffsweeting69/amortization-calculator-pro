@@ -235,9 +235,9 @@ See `docs/FINANCIAL_CALCULATION_SPEC.md`, "Phase 4 analysis".
 
 | Check                                                                                                        | Result         |
 | ------------------------------------------------------------------------------------------------------------ | -------------- |
-| Engine unit, golden, APR and property tests                                                                  | 160 / 160 pass |
+| Engine unit, golden, APR and property tests                                                                  | 161 / 161 pass |
 | Analysis golden cases from the independent Python model (refinance, PMI, term, target, affordability, debts) | 16 / 16 match  |
-| Loan golden schedules (unchanged)                                                                            | 71 / 71 match  |
+| Loan golden schedules (one new case, see below)                                                              | 72 / 72 match  |
 | Comparison reconciles with single-loan runs; avalanche interest <= snowball over 40 random debt sets         | Pass           |
 | Report builders (3 new tests for the optional export columns)                                                | 14 / 14 pass   |
 | Web unit tests (what-if scenarios, refinance join, URL round trips)                                          | 36 / 36 pass   |
@@ -257,6 +257,10 @@ against $2,679.58 with snowball and 56 months with minimums only.
   require the last payment to be no larger than the others.
 - On phones, screen-reader-only labels inside the comparison table pushed the page sideways; the
   scrollable table regions now contain them.
+- CI's randomized test found a Phase 3 edge case: with daily simple interest, an extra payment
+  could clear the balance while a few cents of unpaid interest were still owed. Extra money now
+  pays interest still owed before principal, in the engine and the Python reference, with a new
+  golden case (`p3-daily-simple-extra-pays-unpaid`).
 - A daily-interest export test used a term too short to carry unpaid interest; it now uses 30
   years.
 

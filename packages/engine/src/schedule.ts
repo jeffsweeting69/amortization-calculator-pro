@@ -439,8 +439,14 @@ export function buildSchedule(input: LoanInput): RawSchedule {
     const principal = paid.minus(interest);
     if (principal.lt(0)) negativeAmortizationPeriods.push(j + 1);
     const afterScheduled = balance.minus(principal);
+    // With daily simple interest, extra money pays interest still owed before principal.
+    const extraToInterest = daily && !final ? Decimal.min(unpaid, heldExtra) : ZERO;
+    interest = interest.plus(extraToInterest);
+    unpaid = unpaid.minus(extraToInterest);
     // Extra principal never exceeds what is still owed.
-    const extraApplied = final ? ZERO : Decimal.min(heldExtra, Decimal.max(afterScheduled, ZERO));
+    const extraApplied = final
+      ? ZERO
+      : Decimal.min(heldExtra.minus(extraToInterest), Decimal.max(afterScheduled, ZERO));
     let ending = afterScheduled.minus(extraApplied);
 
     // Recast lump sums due by this payment are paid with it; the payment is then recalculated.
@@ -469,8 +475,8 @@ export function buildSchedule(input: LoanInput): RawSchedule {
       date: payDate,
       beginningBalance: balance,
       scheduledPayment: paid,
-      additionalPayment: extraApplied.plus(lumpApplied),
-      totalPayment: paid.plus(extraApplied).plus(lumpApplied).plus(fee),
+      additionalPayment: extraToInterest.plus(extraApplied).plus(lumpApplied),
+      totalPayment: paid.plus(extraToInterest).plus(extraApplied).plus(lumpApplied).plus(fee),
       interest,
       principal: principal.plus(extraApplied).plus(lumpApplied),
       fees: fee,

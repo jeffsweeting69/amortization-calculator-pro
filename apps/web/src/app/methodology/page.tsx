@@ -80,7 +80,8 @@ export default function MethodologyPage() {
         <li>
           <strong>Daily simple interest</strong> (most auto and personal loans): interest accrues
           each day on the principal only, from the day of the last payment to the day of this one.
-          Interest a payment does not cover is carried separately and never earns interest itself.
+          Interest a payment does not cover is carried separately and never earns interest itself;
+          extra payments pay it off before principal.
         </li>
         <li>
           <strong>Rate changes and ARMs</strong>: a new rate applies from the period that starts on
