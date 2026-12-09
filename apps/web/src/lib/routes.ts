@@ -12,6 +12,7 @@ const OTHER = [
   '/learn/glossary/',
   '/help/',
   '/privacy/',
+  '/terms/',
 ];
 
 /** Every public page, for the sitemap and the site-wide tests. */

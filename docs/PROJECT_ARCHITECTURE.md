@@ -88,7 +88,7 @@ of scope by owner decision; the backup file covers moving data.
 
 ## Production layer (Phase 6)
 
-- **Routes.** `lib/routes.ts` lists all 49 pages; a unit test checks it against the `app`
+- **Routes.** `lib/routes.ts` lists all 50 pages; a unit test checks it against the `app`
   folder, and the e2e site checks, sitemap and launch checks all read it.
 - **Metadata.** `lib/site.ts` builds each page's title, description, canonical link and social
   tags (`pageMetadata`). Canonical and social URLs, and the sitemap, appear only when

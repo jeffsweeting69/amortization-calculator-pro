@@ -378,7 +378,7 @@ Phase 6, Production readiness, after approval.
 - **Performance.** Charts and browser storage load only when used. First-load JavaScript
   (gzipped): text pages 244 to 178 KB, comparison 382 to 249 KB, refinance 385 to 255 KB,
   tracker 388 to 256 KB, guides 386 to 248 KB, calculators 275 to 268 KB.
-- **Accessibility and mobile.** One automated check runs on all 49 pages, desktop and phone:
+- **Accessibility and mobile.** One automated check runs on all 50 pages, desktop and phone:
   axe WCAG 2.2 AA, exactly one heading level 1, no sideways scroll at 320 px and on a phone, no
   console errors, no policy violations and no outside requests. Skip link and menu tested by
   keyboard; animations respect reduced motion.
@@ -394,15 +394,15 @@ Phase 6, Production readiness, after approval.
 | Engine: golden cases (72 loans, analysis cases), property, invariant, APR and the new 21 audit tests | 190 / 190 pass           |
 | Reports (PDF, XLSX, CSV)                                                                             | 14 / 14 pass             |
 | Web unit tests (incl. the route list matches the app, every landing page can be saved)               | 44 / 44 pass             |
-| Playwright e2e, desktop and mobile, incl. the site-wide checks on all 49 pages                       | 306 / 306 pass           |
+| Playwright e2e, desktop and mobile, incl. the site-wide checks on all 50 pages                       | 306 / 306 pass           |
 | `pnpm audit` (production and all dependencies)                                                       | No known vulnerabilities |
-| ESLint, TypeScript, production build (49 pages plus sitemap and robots)                              | Pass                     |
+| ESLint, TypeScript, production build (50 pages plus sitemap and robots)                              | Pass                     |
 
 ### Final acceptance criteria (spec section 24)
 
 | Criterion                                            | Evidence                                                                                                                                                                          |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Every core calculator functions                      | All 20 calculators listed on the hub and opened by e2e ("the hub lists all 20 calculators, each one live"); site checks load all 49 pages without errors                          |
+| Every core calculator functions                      | All 20 calculators listed on the hub and opened by e2e ("the hub lists all 20 calculators, each one live"); site checks load all 50 pages without errors                          |
 | The engine produces accurate schedules               | 72 golden schedules match an independent Python model to the cent, every row; published payments and Regulation Z Appendix J examples match; audit maps every section 21 category |
 | Extra payment scenarios work                         | Golden cases for recurring, one-time and stepped extras under three application rules; e2e "adds a recurring extra and shows the savings"                                         |
 | Loan comparisons are consistent                      | e2e "the comparison reconciles with the single-loan calculator"; saved-scenario comparison shows the same payments as the calculator                                              |

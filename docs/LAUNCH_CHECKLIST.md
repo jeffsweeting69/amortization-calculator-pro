@@ -12,14 +12,16 @@ deployed and nothing has been bought. The remaining items need an owner decision
    no ads or revenue today, so check this if that changes).
 2. **Domain.** Choose and buy one. Then build with
    `NEXT_PUBLIC_SITE_URL=https://your-domain pnpm --filter @acp/web build` so pages get canonical
-   and social links, and the sitemap lists all 49 pages. Without it the sitemap is empty.
+   and social links, and the sitemap lists all 50 pages. Without it the sitemap is empty.
 3. **Analytics: none, or a privacy-friendly one.** The site has no tracking today and the privacy
    page says so. Adding any analytics means updating the privacy page, the CSP
    (`connect-src`, `script-src`) and the e2e test that forbids outside requests.
 4. **Contact or feedback channel.** There is none. Options: an email address on the privacy and
    methodology pages, or a GitHub issues link.
-5. **Legal review.** Have the privacy page, the "estimates, not financial advice" disclaimer and
-   the absence of terms of use reviewed. Decide whether a terms page is needed.
+5. **Legal review.** A terms of use page now exists at `/terms/` (added 2026-12-09, linked in
+   the footer). Have it, the privacy page and the "estimates, not financial advice" disclaimer
+   reviewed by a lawyer. Decide whether the terms should name the owner, a governing-law state
+   and a contact address; they currently do not.
 6. **Search engines.** After launch, verify the domain in Google Search Console and Bing
    Webmaster Tools and submit `/sitemap.xml`.
 7. **Social preview image.** Pages have titles and descriptions for sharing, but no preview

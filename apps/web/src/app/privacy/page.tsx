@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { pageMetadata } from '@/lib/site';
 
 export const metadata: Metadata = pageMetadata({
@@ -39,11 +40,16 @@ export default function PrivacyPage() {
       </p>
       <h2 className={h2}>The server</h2>
       <p className={p}>
-        Like any website, the host that serves these pages may keep standard access logs (such as
-        the time of a request and your IP address) for security and operations.
+        Like any website, the host that serves these pages (Vercel) may keep standard access logs
+        (such as the time of a request and your IP address) for security and operations.
       </p>
       <p className="mt-8 text-sm text-muted">
-        Results are estimates for education and planning, not lender data or financial advice.
+        Results are estimates for education and planning, not lender data or financial advice. See
+        the{' '}
+        <Link href="/terms/" className="text-primary underline">
+          terms of use
+        </Link>
+        .
       </p>
     </article>
   );

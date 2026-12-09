@@ -25,4 +25,5 @@ export const SECONDARY_NAV: NavItem[] = [
   { label: 'Reports & Downloads', href: '/reports/' },
   { label: 'Help & Tutorials', href: '/help/' },
   { label: 'Privacy', href: '/privacy/' },
+  { label: 'Terms of use', href: '/terms/' },
 ];
