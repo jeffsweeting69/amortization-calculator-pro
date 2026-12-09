@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-12-09. Current phase: **6 complete (production readiness), awaiting approval. Not deployed: hosting and domain are open owner decisions, see [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).**
+Last updated: 2026-12-09. Current phase: **6 complete and approved; all phases done. Not deployed: hosting and domain are open owner decisions, see [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).**
 
 ## Phase 1: Foundation (complete, approved)
 
@@ -357,7 +357,7 @@ loan calculator.
 
 Phase 6, Production readiness, after approval.
 
-## Phase 6: Production readiness (complete, awaiting approval)
+## Phase 6: Production readiness (complete, approved)
 
 ### Completed features
 
@@ -424,6 +424,10 @@ Phase 6, Production readiness, after approval.
   exposed with a data table beside them.
 - A guide referred to schedule "highlights" and a help page to a "More options" button that do
   not exist; the text now matches the interface.
+- On loading a shared link, the address bar briefly held the default example loan before the
+  shared loan was restored; a click on "Track payments" in that moment tracked the wrong loan
+  (seen as an occasional tracker test failure). The URL is now written only after the restore,
+  and a new test fails if any intermediate address holds another loan.
 - Several page descriptions were too long for search results; all are now 170 characters or
   fewer, and unique.
 

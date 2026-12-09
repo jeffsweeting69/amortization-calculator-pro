@@ -113,3 +113,21 @@ test('charts update when the loan changes', async ({ page }) => {
   await expect(table).toContainText('2041');
   await expect(table).not.toContainText('2056');
 });
+
+test('a shared link never shows the default loan in the address bar while loading', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __urls: string[] };
+    w.__urls = [];
+    const original = history.replaceState.bind(history);
+    history.replaceState = (data, unused, url) => {
+      if (url) w.__urls.push(String(url));
+      return original(data, unused, url);
+    };
+  });
+  await openExample(page);
+  const urls = await page.evaluate(() => (window as unknown as { __urls: string[] }).__urls);
+  expect(urls.length).toBeGreaterThan(0);
+  for (const url of urls) expect(url).toContain('a=200000');
+});
