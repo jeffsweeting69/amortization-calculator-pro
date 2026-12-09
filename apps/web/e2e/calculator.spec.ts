@@ -67,9 +67,10 @@ test('computed APR rises above the note rate with closing fees', async ({ page }
 
 test('full schedule lists every payment', async ({ page }) => {
   await openExample(page);
-  await page.getByText('Full payment schedule (360 payments)').click();
-  await expect(page.locator('table tbody tr')).toHaveCount(360);
-  await expect(page.locator('table tbody tr').last()).toContainText('$0.00');
+  await page.getByText('Amortization schedule (360 payments)').click();
+  const rows = page.getByTestId('schedule-table').locator('tbody tr:has(td)');
+  await expect(rows).toHaveCount(360);
+  await expect(rows.last()).toContainText('$0.00');
 });
 
 test('makes no requests to other hosts', async ({ page }) => {

@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-09. Current phase: **1 complete, awaiting owner approval for Phase 2.**
 
-## Phase 1: Foundation (complete)
+## Phase 1: Foundation (complete, approved)
 
 ### Completed features
 
@@ -45,9 +45,81 @@ Standard fixed-rate amortization (A), monthly interest accrual (C), actual-days 
 - Typing in the form before the page finishes loading (well under a second) can be overwritten when the page restores the loan from the URL.
 - Static HTML shows the example loan until JavaScript loads; a shared link's own numbers appear right after.
 - Standard method ignores odd days before the first period (disclosed on every result); use the 30/360 or actual-days method for loans that charge them.
-- Per-period fees, extra payments and the interactive schedule table are Phase 2.
-- No hosting or domain is set up yet; no Git remote exists.
+- Per-period fees are not modeled yet (Phase 3).
+- No hosting or domain is set up yet.
 
 ### Recommended next phase
 
-Phase 2, Amortization engine, after owner approval.
+Phase 2, Amortization engine (approved 2026-12-09; see below).
+
+## Phase 2: Amortization engine (complete, awaiting approval)
+
+### Completed features
+
+- **Extra payments in the engine**: recurring extras (with every payment, or weekly to annually),
+  start and end dates, yearly increases by amount or compounding percentage; one-time lump sums;
+  a larger regular payment (payment override). Three application rules: with the scheduled
+  payment, to principal on its date (separate row; actual-days splits the period), or held until
+  the next payment. Extras are capped at the balance and end the loan early.
+- **Original vs changed comparison**: payoff dates, payments, interest saved, time saved, loan cost.
+  APR is always computed on the loan as written.
+- **Extra Payment Calculator** (`/extra-payment-calculator/`): recurring and lump-sum editors,
+  application rule, accelerated biweekly and weekly payments, comparison panel, explainer on
+  accelerated payments vs extra principal.
+- **Interactive amortization schedule** (`/amortization-schedule/`, also on every calculator
+  page): every row rendered, collapsible years, year filter, search by number, date or amount,
+  sort by any column, totals by year or by month, shading for extra payments and the final
+  payment, print view that prints the whole schedule alone.
+- **Charts** (Recharts): balance over time (original vs changed), principal and interest by year,
+  cumulative interest, where payments go, interest savings and payoff timeline. Each has a hover
+  card (date, principal, interest, balance, cumulative interest), keyboard navigation, and a data
+  table.
+- **Reports** (`/reports/`, plus download buttons on every calculator page): PDF report, Excel
+  workbook (Summary, Amortization, Extra Payments, Scenario Comparison, Assumptions) and CSV
+  schedule. Built in the browser, loaded on demand, nothing uploaded. Every file states the method
+  and that figures are modeled estimates. CSV neutralizes text that could run as a formula.
+- Extra payments are kept in the URL, and links between the four calculator pages carry the loan.
+- Navigation: Amortization Schedule, Extra Payment Calculator and Reports & Downloads are live.
+
+### Calculation methods added
+
+Extra-payment rules and accelerated schedules are specified in
+`docs/FINANCIAL_CALCULATION_SPEC.md` ("Extra payments"), with invariants 7, 8 and 11 extended for them.
+
+### Tests executed and results (2026-12-09)
+
+| Check                                                                                                        | Result         |
+| ------------------------------------------------------------------------------------------------------------ | -------------- |
+| Engine unit, golden, APR and property tests                                                                  | 103 / 103 pass |
+| Golden schedules from the independent Python model (40 cases, every row to the cent; 14 with extra payments) | 40 / 40 match  |
+| Golden file regenerated from the Python model and compared                                                   | Identical      |
+| Stress run: 3,000 random loans with extras through all 11 invariants                                         | 0 failures     |
+| Report builders (CSV totals and escaping, workbook sheets and sums, PDF pages, reproducible bytes)           | 11 / 11 pass   |
+| Exports opened with independent tools (openpyxl for the workbook, pdftotext for the PDF)                     | Totals match   |
+| Web unit tests (URL state, scenarios, accelerated payments, schedule summaries, chart data)                  | 19 / 19 pass   |
+| Playwright e2e, desktop and mobile: 23 scenarios incl. downloads, print, axe WCAG 2.2 AA on all new pages    | 46 / 46 pass   |
+| ESLint, TypeScript, production build                                                                         | Pass           |
+
+Reference figure used across tests: $200,000 at 6% for 30 years ($1,199.10 a month) with $100 a
+month extra ends after 295 payments instead of 360 and saves $49,138.85 in interest, 5 years 5
+months sooner.
+
+### Issues found and fixed during testing
+
+- On phones, the wide schedule table stretched the page to 1,021 px; the layout now holds the
+  screen width (caught by the mobile e2e run).
+- Charts were hidden from screen readers while still keyboard-focusable (axe); they are now
+  exposed, with the data table as the text alternative.
+- Shared links escaped the list separator; separators changed to characters URLs keep as-is.
+
+### Known limitations
+
+- Accelerated strategies apply to monthly loans only (the page explains this for other frequencies).
+- Charts summarize by month; the schedule and data tables have every payment.
+- The PDF uses the standard Helvetica font, so names with characters outside Western European
+  text are simplified in the PDF (the workbook and CSV keep them).
+- No Web Worker: the heaviest case measured takes about 84 ms (see the architecture doc).
+
+### Recommended next phase
+
+Phase 3, Advanced loan calculations, after approval.

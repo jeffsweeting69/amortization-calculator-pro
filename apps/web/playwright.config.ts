@@ -10,6 +10,10 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${PORT}`,
     // Uses the installed Chrome when PLAYWRIGHT_CHANNEL=chrome; otherwise Playwright's Chromium.
     ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
+    // Or a specific browser binary, when the machine has one Playwright did not install.
+    ...(process.env.PLAYWRIGHT_EXECUTABLE
+      ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_EXECUTABLE } }
+      : {}),
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },

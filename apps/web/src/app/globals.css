@@ -39,6 +39,10 @@ h3 {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
+/* Labels inside number blocks stay in the text font; only the figures are monospaced. */
+.num :is(th, dt):not(.num) {
+  font-family: var(--font-sans);
+}
 
 :focus-visible {
   outline: 2px solid var(--color-primary);
@@ -50,5 +54,29 @@ h3 {
   footer,
   .no-print {
     display: none !important;
+  }
+  /* "Print schedule" prints the schedule alone, every row, with no scroll box. */
+  .print-schedule main * {
+    visibility: hidden;
+  }
+  .print-schedule .schedule-print,
+  .print-schedule .schedule-print * {
+    visibility: visible;
+  }
+  .print-schedule .schedule-print {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    border: 0;
+    box-shadow: none;
+  }
+  .print-schedule thead {
+    position: static;
+  }
+  table {
+    break-inside: auto;
+  }
+  tr {
+    break-inside: avoid;
   }
 }

@@ -85,6 +85,42 @@ periods), days / 7 or 14 (weekly, biweekly), months / 12 or days / 365 (annual).
 amount financed = sum P_j / ((1 + f_j i)(1 + i)^t_j) for i by bisection; APR = i x unit-periods
 per year, reported to 3 decimals. APR = 0 when payments do not exceed the amount financed.
 
+## Extra payments
+
+Extra payments are principal only. They never change the required payment; the loan simply ends
+sooner. The voluntary payment amounts are:
+
+- **Recurring extras**: an amount with a frequency (with every scheduled payment, or weekly to
+  annually on their own dates), a start date and an optional end date. An extra can rise once a
+  year on each anniversary of its start, by a fixed amount or a compounding percentage (at most 100%), rounded
+  to the cent. Up to 10 recurring extras.
+- **One-time lump sums**: a date and an amount. Up to 240.
+- **Payment override**: a regular payment larger than the required payment. It must be at least
+  the required payment; the difference is principal.
+
+How an extra is applied (the user chooses, to match the servicer):
+
+| Rule                       | Effect                                                                                                                                                                     |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| With the scheduled payment | Added to the first scheduled payment on or after its date (default).                                                                                                       |
+| Principal on its date      | Posted on its own date as a separate row. Standard and 30/360 methods lower interest from the next period; actual-days splits the period, so interest falls from that day. |
+| Held until next payment    | Held by the servicer and applied at the first scheduled payment after its date.                                                                                            |
+
+Any extra is capped at the balance still owed (after that period's interest and fees), and the
+loan ends with that payment. Extras dated after payoff are ignored.
+
+**Accelerated biweekly / weekly** (web app, monthly loans only): the monthly required payment is
+divided by 2 or 4, rounded up to the cent, and paid every two weeks or every week with the same
+term. This gives 26 half payments or 52 quarter payments a year, about one extra monthly payment.
+It is modeled as a biweekly or weekly loan with a payment override and compared with the monthly
+loan as written.
+
+**Comparison**: the loan as written (no extras, required payment, its own frequency) against the
+changed loan: payoff dates, number of scheduled payments, total interest and interest saved, time
+saved in whole months and days between payoff dates, total loan cost and cost saved, and extra
+principal paid. **APR is always computed on the loan as written**, because extra payments are
+voluntary and Regulation Z discloses the contract.
+
 ## Invariants (checked on every result)
 
 1. interest + principal + fees = total payment, and scheduled + additional = total.
@@ -93,15 +129,16 @@ per year, reported to 3 decimals. APR = 0 when payments do not exceed the amount
 4. The loan ends at exactly 0.00.
 5. Sum of principal = opening balance + capitalized interest.
 6. Additional principal never exceeds the balance plus interest due.
-7. Final payment = beginning balance + interest + fees.
-8. Every payment before the last equals the regular payment.
+7. The final payment clears the balance: it equals beginning balance + interest + fees and ends at 0.00.
+8. Every scheduled payment before the last equals the regular payment (separate extra-payment rows are excluded).
 9. Every posted amount is a whole number of cents.
-10. For full-term level loans without a balloon, the final payment differs from the regular
-    payment by no more than two cents per period compounded at the loan's rate (the most
+10. For full-term level loans without a balloon or extras, the final payment differs from the
+    regular payment by no more than two cents per period compounded at the loan's rate (the most
     rounding can accumulate).
+11. No payment is larger than the amount needed to pay the loan off.
 
 ## Not yet modeled (later phases)
 
 Daily simple interest on actual payment dates, variable and adjustable rates, interest-only and
-deferred periods beyond the grace period, negative-amortization caps, recasts, extra payments,
+deferred periods beyond the grace period, negative-amortization caps, recasts,
 irregular custom schedules and per-period fees.

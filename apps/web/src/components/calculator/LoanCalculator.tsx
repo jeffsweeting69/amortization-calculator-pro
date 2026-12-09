@@ -1,8 +1,15 @@
 'use client';
 
-import { calculateLoan, FREQUENCIES } from '@acp/engine';
+import { FREQUENCIES, type LoanResult } from '@acp/engine';
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { ComparisonPanel } from '@/components/extras/ComparisonPanel';
+import { ExtrasEditor } from '@/components/extras/ExtrasEditor';
+import { ExportPanel } from '@/components/reports/ExportPanel';
+import { ScheduleExplorer } from '@/components/schedule/ScheduleExplorer';
+import { errorsByField } from '@/lib/form';
 import { formatMoney } from '@/lib/format';
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { LoanForm } from './LoanForm';
 import {
   BalanceLookup,
@@ -10,64 +17,105 @@ import {
   Methodology,
   PaymentHero,
   RateComparison,
-  ScheduleTable,
   SummaryGrid,
 } from './Results';
-import {
-  DEFAULT_FORM,
-  errorsByField,
-  formToSearch,
-  searchToForm,
-  toEngineInput,
-  todayDefaults,
-  type FormState,
-} from '@/lib/form';
+import { useLoanWorkspace } from './useLoanWorkspace';
 
-function localToday(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+// Charts load after the numbers, so the first view stays fast.
+const LoanCharts = dynamic(
+  () => import('@/components/charts/LoanCharts').then((m) => m.LoanCharts),
+  {
+    ssr: false,
+    loading: () => <p className="text-sm text-muted">Loading charts…</p>,
+  },
+);
+
+/** Which calculator page this is. Every page shares the same loan, engine and URL state. */
+export type WorkspaceVariant = 'loan' | 'schedule' | 'extra' | 'reports';
+
+const PAGE_LINKS: { variant: WorkspaceVariant; href: string; label: string }[] = [
+  { variant: 'loan', href: '/loan-calculator/', label: 'Loan calculator' },
+  { variant: 'schedule', href: '/amortization-schedule/', label: 'Amortization schedule' },
+  { variant: 'extra', href: '/extra-payment-calculator/', label: 'Extra payments' },
+  { variant: 'reports', href: '/reports/', label: 'Reports and downloads' },
+];
+
+function Collapsible({
+  title,
+  open,
+  children,
+}: {
+  title: string;
+  open?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <details open={open} className="mt-5 rounded-xl border border-border bg-surface shadow-xs">
+      <summary className="cursor-pointer px-5 py-4 text-base font-semibold">{title}</summary>
+      <div className="px-2 pb-2">{children}</div>
+    </details>
+  );
 }
 
 /**
- * The universal loan calculator. Every keystroke recalculates through the shared engine;
- * nothing is sent anywhere. The loan lives in the page URL so it can be bookmarked.
+ * The calculator workspace. Every keystroke recalculates through the shared engine; nothing is
+ * sent anywhere. The loan lives in the page URL, so the links between pages keep the same loan.
  */
-export function LoanCalculator() {
-  const [form, setForm] = useState<FormState>(DEFAULT_FORM);
-  const ready = useRef(false);
-
-  // On first load, restore a loan from the URL, or start the example loan today.
-  useEffect(() => {
-    const fromUrl = searchToForm(window.location.search);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of browser-only state after hydration
-    setForm(fromUrl ?? { ...DEFAULT_FORM, ...todayDefaults(localToday()) });
-    ready.current = true;
-  }, []);
-
-  // Keep the URL in step with the form (no history entries, no network).
-  useEffect(() => {
-    if (!ready.current) return;
-    const search = formToSearch(form);
-    window.history.replaceState(null, '', `${window.location.pathname}?${search}`);
-  }, [form]);
-
-  const deferred = useDeferredValue(form);
-  const outcome = useMemo(() => calculateLoan(toEngineInput(deferred)), [deferred]);
+export function LoanCalculator({ variant = 'loan' }: { variant?: WorkspaceVariant }) {
+  const withPrepayments = variant !== 'loan';
+  const { form, search, scenario, update, reset } = useLoanWorkspace(withPrepayments);
+  const { outcome, original, comparison } = scenario;
   const errors = outcome.ok ? {} : errorsByField(outcome.errors);
+  const hasChanges = Boolean(comparison);
 
-  const update = (patch: Partial<FormState>) => setForm((f) => ({ ...f, ...patch }));
+  const extras = (
+    <ExtrasEditor
+      form={form}
+      errors={errors}
+      onChange={update}
+      acceleratedPayment={scenario.acceleratedPayment}
+      strategyNote={scenario.strategyNote}
+    />
+  );
 
   return (
-    <div className="grid gap-6 pb-16 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:pb-0">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 pb-16 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:pb-0">
       <div className="no-print">
         <LoanForm form={form} errors={errors} onChange={update} />
+        {variant === 'extra' ? <div className="mt-5">{extras}</div> : null}
+        {variant === 'schedule' || variant === 'reports' ? (
+          <Collapsible
+            title="Extra payments (optional)"
+            open={form.recurring.length + form.lumpSums.length > 0 || form.strategy !== 'none'}
+          >
+            {extras}
+          </Collapsible>
+        ) : null}
         <button
           type="button"
-          onClick={() => setForm({ ...DEFAULT_FORM, ...todayDefaults(localToday()) })}
+          onClick={reset}
           className="mt-3 text-sm font-medium text-primary underline-offset-2 hover:underline"
         >
           Reset to example loan
         </button>
+        <nav
+          aria-label="Use this loan in"
+          className="mt-5 rounded-xl border border-border bg-surface p-4 text-sm"
+        >
+          <p className="font-medium">Use this loan in</p>
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            {PAGE_LINKS.filter((l) => l.variant !== variant).map((l) => (
+              <li key={l.href}>
+                <Link
+                  href={`${l.href}?${search}`}
+                  className="text-primary underline-offset-2 hover:underline"
+                >
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
       <div id="results" className="flex scroll-mt-4 flex-col gap-5" aria-label="Results">
         {!outcome.ok ? (
@@ -102,40 +150,167 @@ export function LoanCalculator() {
             </ul>
           </div>
         ) : (
-          <>
-            <PaymentHero result={outcome.result} />
-            <SummaryGrid result={outcome.result} />
-            <FirstPaymentBreakdown result={outcome.result} />
-            <RateComparison result={outcome.result} />
-            <BalanceLookup key={outcome.result.summary.numberOfPayments} result={outcome.result} />
-            <Methodology result={outcome.result} />
-            <ScheduleTable result={outcome.result} />
-            {/* On small screens the results sit below the form, so keep the payment in view. */}
-            <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 px-4 py-2 shadow-lg backdrop-blur lg:hidden">
-              <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
-                <p className="text-sm">
-                  <span className="text-muted">
-                    {FREQUENCIES[outcome.result.input.frequency].label} payment{' '}
-                  </span>
-                  <span className="num font-medium" data-testid="sticky-payment">
-                    {formatMoney(outcome.result.summary.regularPayment)}
-                  </span>
-                </p>
-                <a
-                  href="#results"
-                  className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-white"
-                >
-                  See results
-                </a>
-              </div>
-            </div>
-            <p className="text-xs text-muted">
-              Estimates only, not lender data or financial advice. Calculated in your browser;
-              nothing you enter leaves this device.
-            </p>
-          </>
+          <Results
+            variant={variant}
+            result={outcome.result}
+            original={original}
+            comparison={hasChanges ? comparison : null}
+          />
         )}
       </div>
     </div>
+  );
+}
+
+function Results({
+  variant,
+  result,
+  original,
+  comparison,
+}: {
+  variant: WorkspaceVariant;
+  result: LoanResult;
+  original: LoanResult | null;
+  comparison: ReturnType<typeof useLoanWorkspace>['scenario']['comparison'];
+}) {
+  const charts = (
+    <LoanCharts result={result} original={comparison ? original : null} comparison={comparison} />
+  );
+  const schedule = <ScheduleExplorer result={result} defaultOpen={variant === 'schedule'} />;
+  return (
+    <>
+      <PaymentHero result={result} />
+      {variant === 'extra' ? (
+        comparison ? (
+          <ComparisonPanel comparison={comparison} />
+        ) : (
+          <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted">
+            Add a recurring extra payment or a lump sum, or choose an accelerated schedule, to see
+            how much interest and time you save.
+          </p>
+        )
+      ) : null}
+      {variant === 'reports' ? (
+        <ExportPanel result={result} original={comparison ? original : null} />
+      ) : null}
+      {variant === 'schedule' ? schedule : null}
+      {variant !== 'reports' ? <SummaryGrid result={result} /> : null}
+      {variant === 'loan' ? (
+        <>
+          <FirstPaymentBreakdown result={result} />
+          <RateComparison result={result} />
+          <BalanceLookup key={result.summary.numberOfPayments} result={result} />
+        </>
+      ) : null}
+      {variant !== 'reports' ? charts : null}
+      {variant === 'extra' ? <ExtraExplainer /> : null}
+      {variant !== 'schedule' ? schedule : null}
+      {variant === 'reports' ? (
+        <ReportContents />
+      ) : (
+        <ExportPanel result={result} original={comparison ? original : null} compact />
+      )}
+      <Methodology result={result} />
+      <StickyPayment result={result} />
+      <p className="text-xs text-muted">
+        Estimates only, not lender data or financial advice. Calculated in your browser; nothing you
+        enter leaves this device.
+      </p>
+    </>
+  );
+}
+
+/** On small screens the results sit below the form, so keep the payment in view. */
+function StickyPayment({ result }: { result: LoanResult }) {
+  return (
+    <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 px-4 py-2 shadow-lg backdrop-blur lg:hidden">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+        <p className="text-sm">
+          <span className="text-muted">{FREQUENCIES[result.input.frequency].label} payment </span>
+          <span className="num font-medium" data-testid="sticky-payment">
+            {formatMoney(result.summary.regularPayment)}
+          </span>
+        </p>
+        <a
+          href="#results"
+          className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-white"
+        >
+          See results
+        </a>
+      </div>
+    </div>
+  );
+}
+
+function ExtraExplainer() {
+  return (
+    <section
+      className="rounded-xl border border-border bg-surface p-5 text-sm shadow-xs"
+      aria-labelledby="explainer-heading"
+    >
+      <h2 id="explainer-heading" className="text-base font-semibold">
+        Accelerated payments or extra principal?
+      </h2>
+      <div className="mt-2 flex flex-col gap-2 text-ink">
+        <p>
+          <strong>Accelerated biweekly</strong> means paying half your monthly payment every two
+          weeks. There are 26 two-week periods in a year, so you make the equivalent of 13 monthly
+          payments instead of 12. That one extra payment a year is what shortens the loan. Paying
+          half every two weeks without the extra amount (a plain biweekly loan) saves very little.
+        </p>
+        <p>
+          <strong>Extra principal</strong> is any amount you add on top of the payment. It does the
+          same job with more control: you choose the amount and the timing, and you can stop at any
+          time. Adding one twelfth of your payment each month is close to the accelerated biweekly
+          result.
+        </p>
+        <p>
+          Before you start, ask your servicer how it applies extra money. Some apply it to principal
+          right away, some hold it until the next payment, and some third-party biweekly programs
+          charge fees. Make sure the extra goes to principal, not toward future payments.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function ReportContents() {
+  return (
+    <section
+      className="rounded-xl border border-border bg-surface p-5 text-sm shadow-xs"
+      aria-labelledby="contents-heading"
+    >
+      <h2 id="contents-heading" className="text-base font-semibold">
+        What each download contains
+      </h2>
+      <dl className="mt-3 grid gap-3">
+        <div>
+          <dt className="font-medium">PDF report</dt>
+          <dd className="text-muted">
+            Loan details, payment summary, a balance and interest chart, the extra payment
+            comparison when you have one, the calculation method and assumptions, and every row of
+            the schedule.
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium">Excel workbook</dt>
+          <dd className="text-muted">
+            Five sheets: Summary, Amortization, Extra Payments, Scenario Comparison and Assumptions.
+            Amounts are numbers and dates are real dates, so you can add your own formulas.
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium">CSV schedule</dt>
+          <dd className="text-muted">
+            The full schedule as plain text, with the method and an estimate notice at the top. Text
+            that could run as a spreadsheet formula is neutralized.
+          </dd>
+        </div>
+      </dl>
+      <p className="mt-3 text-xs text-muted">
+        Every download says it is a modeled estimate, not lender data, and records how it was
+        calculated.
+      </p>
+    </section>
   );
 }

@@ -9,8 +9,8 @@ export interface NavItem {
 export const PRIMARY_NAV: NavItem[] = [
   { label: 'Home', href: '/' },
   { label: 'Loan Calculator', href: '/loan-calculator/' },
-  { label: 'Amortization Schedule', href: '/amortization-schedule/', comingInPhase: 2 },
-  { label: 'Extra Payment Calculator', href: '/extra-payment-calculator/', comingInPhase: 2 },
+  { label: 'Amortization Schedule', href: '/amortization-schedule/' },
+  { label: 'Extra Payment Calculator', href: '/extra-payment-calculator/' },
   { label: 'Loan Comparison', href: '/loan-comparison/', comingInPhase: 4 },
   { label: 'Refinance Calculator', href: '/refinance-calculator/', comingInPhase: 4 },
   { label: 'Mortgage Calculator', href: '/mortgage-calculator/', comingInPhase: 4 },
@@ -22,6 +22,6 @@ export const SECONDARY_NAV: NavItem[] = [
   { label: 'How we calculate', href: '/methodology/' },
   { label: 'Saved Scenarios', href: '/scenarios/', comingInPhase: 5 },
   { label: 'Payment Tracker', href: '/tracker/', comingInPhase: 5 },
-  { label: 'Reports & Downloads', href: '/reports/', comingInPhase: 2 },
+  { label: 'Reports & Downloads', href: '/reports/' },
   { label: 'Help & Tutorials', href: '/help/', comingInPhase: 5 },
 ];

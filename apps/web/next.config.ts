@@ -5,7 +5,7 @@ const config: NextConfig = {
   output: 'export',
   trailingSlash: true,
   reactStrictMode: true,
-  transpilePackages: ['@acp/engine'],
+  transpilePackages: ['@acp/engine', '@acp/reports'],
   images: { unoptimized: true },
   poweredByHeader: false,
 };
