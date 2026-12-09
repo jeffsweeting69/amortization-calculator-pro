@@ -1,17 +1,8 @@
 'use client';
 
+import { LineSeriesChart } from '@/components/charts/lazy';
 import { calculateLoan, trackPayments, type TrackerAnalysis } from '@acp/engine';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { DateInput, Section, Text } from '@/components/advanced/Editors';
 import { Stat } from '@/components/calculator/Results';
 import { localToday } from '@/components/calculator/useLoanWorkspace';
@@ -592,58 +583,25 @@ function TrackerResults({ a }: { a: TrackerAnalysis }) {
             </p>
           </figcaption>
           <div className="mt-4 h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chart} margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
-                <CartesianGrid stroke="#e5e7eb" vertical={false} />
-                <XAxis
-                  dataKey="date"
-                  stroke="#e5e7eb"
-                  tick={{ fill: '#6b7280', fontSize: 12 }}
-                  tickLine={false}
-                  minTickGap={32}
-                  tickFormatter={(v: string) => formatDate(v)}
-                />
-                <YAxis
-                  domain={['auto', 'auto']}
-                  tickFormatter={(v: number) => `$${Math.round(v).toLocaleString('en-US')}`}
-                  width={84}
-                  stroke="#e5e7eb"
-                  tick={{ fill: '#6b7280', fontSize: 12 }}
-                  tickLine={false}
-                  axisLine={false}
-                />
-                <Tooltip
-                  formatter={(v) => formatMoney(Number(v).toFixed(2))}
-                  labelFormatter={(v) => formatDate(String(v))}
-                />
-                <Legend />
-                <Line
-                  name="Projected"
-                  dataKey="projected"
-                  stroke={COLORS.projected}
-                  strokeWidth={2}
-                  dot={false}
-                  isAnimationActive={false}
-                />
-                <Line
-                  name="Estimated"
-                  dataKey="estimated"
-                  stroke={COLORS.estimated}
-                  strokeWidth={2}
-                  dot={false}
-                  isAnimationActive={false}
-                />
-                <Line
-                  name="Lender-confirmed"
-                  dataKey="confirmed"
-                  stroke={COLORS.confirmed}
-                  strokeWidth={0}
-                  dot={{ r: 5, fill: COLORS.confirmed, stroke: '#fff', strokeWidth: 2 }}
-                  legendType="circle"
-                  isAnimationActive={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
+            <LineSeriesChart
+              data={chart}
+              xKey="date"
+              series={[
+                { key: 'projected', name: 'Projected', color: COLORS.projected },
+                { key: 'estimated', name: 'Estimated', color: COLORS.estimated },
+                {
+                  key: 'confirmed',
+                  name: 'Lender-confirmed',
+                  color: COLORS.confirmed,
+                  dotsOnly: true,
+                },
+              ]}
+              xFormatter={(v) => formatDate(v)}
+              yFormatter={(v) => `$${Math.round(v).toLocaleString('en-US')}`}
+              yWidth={84}
+              tooltipLabel={(v) => formatDate(v)}
+              autoDomain
+            />
           </div>
         </figure>
       ) : null}

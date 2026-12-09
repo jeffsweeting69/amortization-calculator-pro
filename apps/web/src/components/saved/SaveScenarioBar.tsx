@@ -3,9 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useId, useState } from 'react';
-import { localToday } from '@/components/calculator/useLoanWorkspace';
+import { localToday } from '@/lib/today';
 import { calculatorTitle, isLoanWorkspace, normalizePath } from '@/lib/pages';
-import { newId, putScenario } from '@/lib/storage';
 
 const link = 'font-medium text-primary underline-offset-2 hover:underline';
 
@@ -38,6 +37,8 @@ function Bar({ path }: { path: string }) {
     e.preventDefault();
     const now = new Date().toISOString();
     try {
+      // Loaded on demand so pages without a save do not carry the storage code.
+      const { newId, putScenario } = await import('@/lib/storage');
       await putScenario({
         id: newId(),
         name: name.trim().slice(0, 120) || title,

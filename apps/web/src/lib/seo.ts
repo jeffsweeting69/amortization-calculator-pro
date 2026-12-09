@@ -23,7 +23,7 @@ export const LANDINGS: Record<string, Landing> = {
     title: 'Free Amortization Calculator: payments, schedules and APR',
     description:
       'Free amortization calculator for any US loan: payment, full amortization schedule, total interest, payoff date and Regulation Z APR. No registration, no paywalls.',
-    h1: 'Free amortization calculator',
+    h1: 'Free loan and amortization calculator',
     intro:
       'Payment, full schedule, total interest, payoff date and APR for mortgages, auto, personal, student and business loans. No sign-up, no email, nothing locked. Change any number and everything updates instantly.',
     sections: [

@@ -1,5 +1,6 @@
 'use client';
 
+import { LineSeriesChart } from '@/components/charts/lazy';
 import {
   addMonths,
   calculateLoan,
@@ -11,16 +12,6 @@ import {
   type LoanResult,
 } from '@acp/engine';
 import { useMemo } from 'react';
-import {
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { Text } from '@/components/advanced/Editors';
 import { Field, inputClass } from '@/components/calculator/Field';
 import { localToday } from '@/components/calculator/useLoanWorkspace';
@@ -627,46 +618,13 @@ function ComparisonResults({
           </p>
         </figcaption>
         <div className="mt-4 h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chart} margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
-              <CartesianGrid stroke="#e5e7eb" vertical={false} />
-              <XAxis
-                dataKey="k"
-                stroke="#e5e7eb"
-                tick={{ fill: '#6b7280', fontSize: 12 }}
-                tickLine={false}
-                minTickGap={32}
-              />
-              <YAxis
-                tickFormatter={(v: number) => (v >= 1000 ? `$${Math.round(v / 1000)}k` : `$${v}`)}
-                width={56}
-                stroke="#e5e7eb"
-                tick={{ fill: '#6b7280', fontSize: 12 }}
-                tickLine={false}
-                axisLine={false}
-              />
-              <Tooltip
-                formatter={(v) => formatMoney(Number(v).toFixed(2))}
-                labelFormatter={(k) => `After payment ${k}`}
-              />
-              <Legend
-                iconType="plainline"
-                wrapperStyle={{ fontSize: 12 }}
-                formatter={(v: string) => <span style={{ color: '#1f2937' }}>{v}</span>}
-              />
-              {results.map((_, i) => (
-                <Line
-                  key={i}
-                  name={names[i]}
-                  dataKey={`b${i}`}
-                  stroke={COLORS[i]}
-                  strokeWidth={2}
-                  dot={false}
-                  isAnimationActive={false}
-                />
-              ))}
-            </LineChart>
-          </ResponsiveContainer>
+          <LineSeriesChart
+            data={chart}
+            xKey="k"
+            series={results.map((_, i) => ({ key: `b${i}`, name: names[i]!, color: COLORS[i]! }))}
+            yFormatter={(v) => (v >= 1000 ? `$${Math.round(v / 1000)}k` : `$${v}`)}
+            tooltipLabel={(k) => `After payment ${k}`}
+          />
         </div>
         <details className="mt-3 text-sm">
           <summary className="cursor-pointer font-medium text-primary">

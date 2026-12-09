@@ -9,13 +9,11 @@ import {
   type FormState,
 } from '@/lib/form';
 import { computeScenario } from '@/lib/scenario';
+import { localToday } from '@/lib/today';
 
 const EXTRA_KEYS = ['wi'] as const;
 
-export function localToday(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-}
+export { localToday };
 
 /**
  * Form state shared by every calculator page. The loan lives in the page URL, so moving between

@@ -6,7 +6,7 @@ export const metadata: Metadata = pageMetadata({
   path: '/amortization-schedule/',
   title: 'Amortization Schedule Calculator',
   description:
-    'A complete, interactive amortization schedule for any fixed-rate loan: every payment, yearly and monthly totals, search, sorting, charts and free PDF, Excel and CSV downloads.',
+    'Interactive amortization schedule for any loan: every payment, yearly and monthly totals, search, sorting, charts and free PDF, Excel and CSV downloads.',
 });
 
 export default function AmortizationSchedulePage() {
