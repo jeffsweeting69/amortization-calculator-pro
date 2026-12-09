@@ -100,3 +100,16 @@ test('methodology page explains the methods', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'How we calculate' })).toBeVisible();
   await expect(page.getByText('Regulation Z, Appendix J').first()).toBeVisible();
 });
+
+test('charts update when the loan changes', async ({ page }) => {
+  await openExample(page);
+  const chart = page.getByTestId('chart-balance');
+  await expect(chart.locator('svg').first()).toBeVisible();
+  await chart.getByText('Show the data as a table').click();
+  const table = chart.getByRole('table');
+  await expect(table).toContainText('2056');
+  await fill(page, 'Years', '15');
+  await expect(page.getByTestId('regular-payment')).not.toHaveText('$1,199.10');
+  await expect(table).toContainText('2041');
+  await expect(table).not.toContainText('2056');
+});
