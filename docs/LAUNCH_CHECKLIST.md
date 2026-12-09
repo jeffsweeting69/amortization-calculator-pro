@@ -1,11 +1,12 @@
 # Launch checklist
 
-Status on 2026-12-09: the site is built, tested and ready to host on Vercel. Nothing has been
-deployed and nothing has been bought. The remaining items need an owner decision before going live.
+Status on 2026-12-09: live on Vercel at https://amortization-calculator-pro.vercel.app (deploys from
+`main`). securityheaders.com grades it A+. No domain yet, so the sitemap is empty and pages carry no
+canonical links. Nothing has been bought. The remaining items need an owner decision.
 
 ## Decisions for the owner
 
-1. **Hosting: Vercel (decided 2026-12-09).** `vercel.json` at the repo root sets the build,
+1. **Hosting: Vercel (decided 2026-12-09).** `vercel.json` at the repo root and `apps/web/vercel.json` (whichever folder the Vercel project uses as its root) set the build,
    the output folder (`apps/web/out`), trailing slashes and the same security headers as
    `apps/web/public/_headers` (a unit test keeps the two in step). Vercel adds HTTPS and serves
    `404.html`. Still to decide: the plan (Hobby is free and for non-commercial use; the site has
