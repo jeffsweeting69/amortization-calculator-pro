@@ -11,7 +11,8 @@ export interface ExtraEvent {
 
 export function hasExtras(input: LoanInput): boolean {
   return (
-    input.recurringExtras.some((x) => d(x.amount).gt(0)) || input.oneTimeExtras.some((x) => d(x.amount).gt(0))
+    input.recurringExtras.some((x) => d(x.amount).gt(0)) ||
+    input.oneTimeExtras.some((x) => d(x.amount).gt(0))
   );
 }
 
@@ -26,7 +27,11 @@ function yearsElapsed(start: IsoDate, date: IsoDate): number {
  * Expands recurring and one-time extras into dated events up to `horizon` (the last
  * scheduled due date). Recurring amounts can rise each year by an amount or a percentage.
  */
-export function expandExtras(input: LoanInput, dueDates: IsoDate[], horizon: IsoDate): ExtraEvent[] {
+export function expandExtras(
+  input: LoanInput,
+  dueDates: IsoDate[],
+  horizon: IsoDate,
+): ExtraEvent[] {
   const events: ExtraEvent[] = [];
   for (const x of input.recurringExtras) {
     const base = d(x.amount);
@@ -34,11 +39,17 @@ export function expandExtras(input: LoanInput, dueDates: IsoDate[], horizon: Iso
     const end = x.endDate && compareIso(x.endDate, horizon) < 0 ? x.endDate : horizon;
     const dates: IsoDate[] =
       x.frequency === 'per-payment'
-        ? dueDates.filter((date) => compareIso(date, x.startDate) >= 0 && compareIso(date, end) <= 0)
+        ? dueDates.filter(
+            (date) => compareIso(date, x.startDate) >= 0 && compareIso(date, end) <= 0,
+          )
         : (() => {
             const out: IsoDate[] = [];
             for (let i = 0; i < 100_000; i++) {
-              const date = paymentDate(x.startDate, i, x.frequency as Exclude<typeof x.frequency, 'per-payment'>);
+              const date = paymentDate(
+                x.startDate,
+                i,
+                x.frequency as Exclude<typeof x.frequency, 'per-payment'>,
+              );
               if (compareIso(date, end) > 0) break;
               out.push(date);
             }
@@ -48,7 +59,8 @@ export function expandExtras(input: LoanInput, dueDates: IsoDate[], horizon: Iso
       const years = x.increaseKind === 'none' ? 0 : yearsElapsed(x.startDate, date);
       let amount = base;
       if (x.increaseKind === 'amount') amount = base.plus(d(x.increaseValue).times(years));
-      if (x.increaseKind === 'percent') amount = roundMoney(base.times(ONE.plus(d(x.increaseValue).div(100)).pow(years)));
+      if (x.increaseKind === 'percent')
+        amount = roundMoney(base.times(ONE.plus(d(x.increaseValue).div(100)).pow(years)));
       events.push({ date, amount: roundMoney(amount) });
     }
   }

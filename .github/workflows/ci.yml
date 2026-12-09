@@ -19,7 +19,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Golden cases are up to date
-        run: python3 reference/reference_model.py > /tmp/golden.json && diff -q /tmp/golden.json reference/golden.json
+        run: python3 reference/reference_model.py > /tmp/golden.json && diff -q /tmp/golden.json reference/golden.json && python3 reference/analysis_model.py > /tmp/analysis.json && diff -q /tmp/analysis.json reference/analysis_golden.json
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test

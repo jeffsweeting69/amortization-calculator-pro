@@ -100,13 +100,22 @@ function rawInterest(balance: Decimal, rate: Decimal, f: YearFraction): Decimal 
  * Exact interest on a balance from `from` to `to` for the date-based methods, split at every
  * rate change strictly inside the range so each piece uses its own rate.
  */
-function accrueDays(input: LoanInput, events: RateEvent[], start: Decimal, balance: Decimal, from: IsoDate, to: IsoDate): Decimal {
+function accrueDays(
+  input: LoanInput,
+  events: RateEvent[],
+  start: Decimal,
+  balance: Decimal,
+  from: IsoDate,
+  to: IsoDate,
+): Decimal {
   let total = ZERO;
   let a = from;
   for (const e of events) {
     if (compareIso(e.date, a) <= 0) continue;
     if (compareIso(e.date, to) >= 0) break;
-    total = total.plus(rawInterest(balance, rateOn(events, start, a), accrualFraction(input, a, e.date)));
+    total = total.plus(
+      rawInterest(balance, rateOn(events, start, a), accrualFraction(input, a, e.date)),
+    );
     a = e.date;
   }
   return total.plus(rawInterest(balance, rateOn(events, start, a), accrualFraction(input, a, to)));
@@ -134,13 +143,19 @@ export function buildSchedule(input: LoanInput): RawSchedule {
   const capitalizedInterest =
     input.gracePeriodMonths > 0
       ? roundMoney(
-          rawInterest(openingBalance, startRate, graceFraction(input, input.startDate, amortizationStart)),
+          rawInterest(
+            openingBalance,
+            startRate,
+            graceFraction(input, input.startDate, amortizationStart),
+          ),
           input.interestRounding,
         )
       : ZERO;
   const amortizedBalance = openingBalance.plus(capitalizedInterest);
 
-  const fractions = allDates.map((date, j) => accrualFraction(input, periodStarts[j] as IsoDate, date));
+  const fractions = allDates.map((date, j) =>
+    accrualFraction(input, periodStarts[j] as IsoDate, date),
+  );
   const target = input.amortizationMonths > 0 ? ZERO : balloon;
 
   /**
@@ -158,11 +173,17 @@ export function buildSchedule(input: LoanInput): RawSchedule {
     }
     return c0.minus(target).div(c1);
   };
-  const roundPayment = (x: Decimal) => roundMoney(x, input.paymentRounding === 'up' ? 'up' : 'half-up');
+  const roundPayment = (x: Decimal) =>
+    roundMoney(x, input.paymentRounding === 'up' ? 'up' : 'half-up');
 
   const override =
-    input.paymentOverride !== undefined && d(input.paymentOverride).gt(0) ? d(input.paymentOverride) : null;
-  const ioCount = input.interestOnlyMonths > 0 ? Math.min(n - 1, Math.round((input.interestOnlyMonths * ppy) / 12)) : 0;
+    input.paymentOverride !== undefined && d(input.paymentOverride).gt(0)
+      ? d(input.paymentOverride)
+      : null;
+  const ioCount =
+    input.interestOnlyMonths > 0
+      ? Math.min(n - 1, Math.round((input.interestOnlyMonths * ppy) / 12))
+      : 0;
   const steps = [...input.paymentSteps].sort((a, b) => a.fromPayment - b.fromPayment);
   const negAm = input.negativeAmortization;
   const mode: 'level' | 'steps' | 'negam' = steps.length ? 'steps' : negAm ? 'negam' : 'level';
@@ -229,7 +250,9 @@ export function buildSchedule(input: LoanInput): RawSchedule {
           ? rawInterest(balance, deferRate, { num: d(deferral.periods), den: d(ppy) })
           : rawInterest(balance, deferRate, accrualFraction(input, deferral.from, deferral.to));
       const capitalized =
-        deferral.interest === 'capitalize' ? roundMoney(exact, input.interestRounding).plus(unpaid) : ZERO;
+        deferral.interest === 'capitalize'
+          ? roundMoney(exact, input.interestRounding).plus(unpaid)
+          : ZERO;
       if (deferral.interest === 'capitalize') unpaid = ZERO;
       push({
         paymentNumber: null,
@@ -299,7 +322,9 @@ export function buildSchedule(input: LoanInput): RawSchedule {
         payment = full();
         rowEvents.push('recast');
       } else if (j % 12 === 0) {
-        const raised = roundMoney(payment.times(d(1).plus(d(negAm.paymentIncreaseCapPercent).div(100))));
+        const raised = roundMoney(
+          payment.times(d(1).plus(d(negAm.paymentIncreaseCapPercent).div(100))),
+        );
         payment = Decimal.min(full(), raised);
         rowEvents.push('payment-adjustment');
       }
@@ -332,7 +357,9 @@ export function buildSchedule(input: LoanInput): RawSchedule {
       }
       // Applied directly to principal on its own date.
       if (dateBased) {
-        accrued = accrued.plus(accrueDays(input, events, startRate, balance, accruedFrom, extra.date));
+        accrued = accrued.plus(
+          accrueDays(input, events, startRate, balance, accruedFrom, extra.date),
+        );
         accruedFrom = extra.date;
       }
       if (extra.amount.gte(balance)) {
@@ -419,7 +446,10 @@ export function buildSchedule(input: LoanInput): RawSchedule {
     // Recast lump sums due by this payment are paid with it; the payment is then recalculated.
     let lump = ZERO;
     let fee = ZERO;
-    while (nextRecast < recasts.length && compareIso((recasts[nextRecast] as { date: IsoDate }).date, due) <= 0) {
+    while (
+      nextRecast < recasts.length &&
+      compareIso((recasts[nextRecast] as { date: IsoDate }).date, due) <= 0
+    ) {
       const r = recasts[nextRecast++] as { amount: Decimal; fee: Decimal };
       lump = lump.plus(r.amount);
       fee = fee.plus(r.fee);
@@ -456,7 +486,8 @@ export function buildSchedule(input: LoanInput): RawSchedule {
   }
 
   const required = requiredPayment ?? ZERO;
-  const regularPayment = mode === 'level' && override && override.gt(required) ? override : required;
+  const regularPayment =
+    mode === 'level' && override && override.gt(required) ? override : required;
   const advanced =
     events.length > 0 ||
     ioCount > 0 ||
