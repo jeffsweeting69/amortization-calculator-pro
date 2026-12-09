@@ -1,5 +1,5 @@
 # Security headers for hosts that read a _headers file (Netlify, Cloudflare Pages).
-# Other hosts: set the same headers in their configuration. See docs/LAUNCH_CHECKLIST.md.
+# Vercel reads vercel.json at the repo root, which must send the same headers (hosting.test.ts checks).
 /*
   X-Frame-Options: DENY
   Content-Security-Policy: frame-ancestors 'none'

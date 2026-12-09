@@ -1,15 +1,15 @@
 # Launch checklist
 
-Status on 2026-12-09: the site is built, tested and ready to host. Nothing has been deployed and
-nothing has been bought. The items below need an owner decision before going live.
+Status on 2026-12-09: the site is built, tested and ready to host on Vercel. Nothing has been
+deployed and nothing has been bought. The remaining items need an owner decision before going live.
 
 ## Decisions for the owner
 
-1. **Hosting.** Any static host works (for example Cloudflare Pages, Netlify, Vercel, GitHub
-   Pages, or S3 with CloudFront). Needs: HTTPS, custom domain, and custom response headers so
-   `apps/web/public/_headers` takes effect (Cloudflare Pages and Netlify read that file as is;
-   others need the same headers in their own config). GitHub Pages cannot set headers, so it
-   would lose the clickjacking protection.
+1. **Hosting: Vercel (decided 2026-12-09).** `vercel.json` at the repo root sets the build,
+   the output folder (`apps/web/out`), trailing slashes and the same security headers as
+   `apps/web/public/_headers` (a unit test keeps the two in step). Vercel adds HTTPS and serves
+   `404.html`. Still to decide: the plan (Hobby is free and for non-commercial use; the site has
+   no ads or revenue today, so check this if that changes).
 2. **Domain.** Choose and buy one. Then build with
    `NEXT_PUBLIC_SITE_URL=https://your-domain pnpm --filter @acp/web build` so pages get canonical
    and social links, and the sitemap lists all 49 pages. Without it the sitemap is empty.
@@ -27,10 +27,10 @@ nothing has been bought. The items below need an owner decision before going liv
 
 ## Steps once decided (about an hour)
 
-1. Connect the GitHub repository to the host, build command
-   `pnpm install --frozen-lockfile && pnpm --filter @acp/web build`, output `apps/web/out`,
-   environment variable `NEXT_PUBLIC_SITE_URL`.
-2. Point the domain's DNS at the host and wait for HTTPS.
+1. In Vercel, import the GitHub repository (root directory: the repo root, so `vercel.json`
+   applies). Set the environment variable `NEXT_PUBLIC_SITE_URL` for Production once the domain
+   is known. Every push to `main` then deploys, and other branches get preview URLs.
+2. Add the domain in the Vercel project, point its DNS at Vercel and wait for HTTPS.
 3. Check the live site: response headers (securityheaders.com), a few calculators, an export of
    each type, `/robots.txt` and `/sitemap.xml`.
 4. Optionally run the e2e suite against the live site: `BASE_URL=https://your-domain pnpm e2e`. The checks that forbid outside requests will flag any analytics added in step 3 of the decisions.
