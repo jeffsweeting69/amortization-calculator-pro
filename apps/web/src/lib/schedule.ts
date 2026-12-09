@@ -56,6 +56,8 @@ export type SortKey = keyof Pick<
   | 'endingBalance'
   | 'cumulativeInterest'
   | 'cumulativePrincipal'
+  | 'ratePercent'
+  | 'unpaidInterest'
 >;
 
 export function sortRows(rows: ScheduleRow[], key: SortKey, dir: 'asc' | 'desc'): ScheduleRow[] {

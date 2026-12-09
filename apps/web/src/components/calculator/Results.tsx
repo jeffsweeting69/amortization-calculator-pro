@@ -1,5 +1,6 @@
 'use client';
 
+import { PaymentChangeNote } from '@/components/advanced/AdvancedResults';
 import { balanceAfterPayment, FREQUENCIES, type LoanResult } from '@acp/engine';
 import { useId, useState } from 'react';
 import { formatDate, formatDuration, formatMoney, formatPercent } from '@/lib/format';
@@ -29,12 +30,13 @@ export function PaymentHero({ result }: { result: LoanResult }) {
         {freq.label} payment (principal and interest)
       </h2>
       <p className="num mt-1 text-4xl font-medium" data-testid="regular-payment">
-        {formatMoney(s.regularPayment)}
+        {formatMoney(s.paymentChanges.length > 1 ? s.initialPayment : s.regularPayment)}
       </p>
       <p className="mt-2 text-sm text-white/85">
         {s.numberOfPayments} payments over {formatDuration(s.numberOfPayments, freq.periodsPerYear)}
         , paid off <span data-testid="payoff-date">{formatDate(s.payoffDate)}</span>.
       </p>
+      <PaymentChangeNote result={result} />
     </section>
   );
 }

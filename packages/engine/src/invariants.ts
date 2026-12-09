@@ -1,13 +1,14 @@
 import { CENT, ONE, ZERO, sum, type Decimal } from './money';
 import type { RawSchedule } from './schedule';
 import type { InvariantCheck } from './types';
+import type { LoanInput } from './validation';
 
 /**
  * The financial invariants every schedule must satisfy before it is shown (spec section 21).
  * A failure is an engine defect, never a user error.
  */
-export function checkInvariants(schedule: RawSchedule, regularPayment: Decimal): InvariantCheck[] {
-  const { rows } = schedule;
+export function checkInvariants(schedule: RawSchedule, input: LoanInput): InvariantCheck[] {
+  const { rows, regularPayment } = schedule;
   const checks: InvariantCheck[] = [];
   const add = (id: string, description: string, failures: string[]) =>
     checks.push({
@@ -26,7 +27,7 @@ export function checkInvariants(schedule: RawSchedule, regularPayment: Decimal):
       .filter(
         (r) =>
           !r.interest.plus(r.principal).plus(r.fees).eq(r.totalPayment) ||
-          !r.scheduledPayment.plus(r.additionalPayment).eq(r.totalPayment),
+          !r.scheduledPayment.plus(r.additionalPayment).plus(r.fees).eq(r.totalPayment),
       )
       .map((r) => `payment ${r.number}`),
   );
@@ -62,7 +63,7 @@ export function checkInvariants(schedule: RawSchedule, regularPayment: Decimal):
   add(
     'ends-at-zero',
     'The loan ends with a zero balance',
-    last && last.endingBalance.eq(0) && last.isFinal
+    last && last.endingBalance.eq(0) && last.isFinal && last.unpaidInterest.eq(0)
       ? []
       : [`ending balance ${last?.endingBalance.toFixed(2) ?? 'none'}`],
   );
@@ -95,11 +96,54 @@ export function checkInvariants(schedule: RawSchedule, regularPayment: Decimal):
 
   add(
     'regular-payments',
-    'Every scheduled payment before the last equals the regular payment',
+    schedule.advanced
+      ? 'Interest-only payments equal the interest due, and the payment changes only at a recorded event (rate change, recast, end of an interest-only period or deferment...)'
+      : 'Every scheduled payment before the last equals the regular payment',
+    (() => {
+      const scheduled = rows.filter((r) => r.kind === 'scheduled' && !r.isFinal);
+      if (!schedule.advanced)
+        return scheduled.filter((r) => !r.scheduledPayment.eq(regularPayment)).map((r) => `payment ${r.number}`);
+      const failures: string[] = [];
+      let previous: Decimal | null = null;
+      for (const r of scheduled) {
+        if (r.events.includes('interest-only')) {
+          if (!r.scheduledPayment.eq(r.interest) || r.unpaidInterest.gt(0)) failures.push(`payment ${r.number}`);
+          continue;
+        }
+        const explained = r.events.some((e) => e !== 'interest-only');
+        if (previous !== null && !r.scheduledPayment.eq(previous) && !explained) failures.push(`payment ${r.number}`);
+        previous = r.scheduledPayment;
+      }
+      return failures;
+    })(),
+  );
+
+  add(
+    'unpaid-interest',
+    'Unpaid interest is never negative, is only carried with daily simple interest, and is paid off at the end',
     rows
-      .slice(0, -1)
-      .filter((r) => r.kind === 'scheduled' && !r.scheduledPayment.eq(regularPayment))
+      .filter(
+        (r) =>
+          r.unpaidInterest.lt(0) ||
+          (input.accrualMethod !== 'daily-simple' && !r.unpaidInterest.eq(0)) ||
+          (r.isFinal && !r.unpaidInterest.eq(0)),
+      )
       .map((r) => `payment ${r.number}`),
+  );
+
+  add(
+    'rate-caps',
+    'Every rate adjustment stays within its caps and floor, and each row uses the rate in effect',
+    (() => {
+      const failures = schedule.armAdjustments
+        .filter((a) => a.ratePercent.lt(a.lowPercent) || a.ratePercent.gt(a.highPercent))
+        .map((a) => `adjustment at payment ${a.paymentNumber}`);
+      for (const a of schedule.armAdjustments) {
+        const next = rows.find((r) => r.paymentNumber === a.paymentNumber + 1);
+        if (next && !next.ratePercent.eq(a.ratePercent)) failures.push(`rate at payment ${a.paymentNumber + 1}`);
+      }
+      return failures;
+    })(),
   );
 
   add(
@@ -125,6 +169,7 @@ export function checkInvariants(schedule: RawSchedule, regularPayment: Decimal):
       // interest), which then grows with interest to the end of the loan.
       if (
         !last ||
+        schedule.advanced ||
         rows.length < 2 ||
         last.includesBalloon ||
         schedule.extrasApplied ||

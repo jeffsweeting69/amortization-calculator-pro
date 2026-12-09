@@ -7,9 +7,9 @@ import type { AccrualMethod, LoanInput } from './validation';
 export interface ScheduleRow {
   /** Row index, 1-based. */
   number: number;
-  /** Scheduled payment number, or null for an extra payment made on its own date. */
+  /** Scheduled payment number, or null for an extra payment made on its own date or a deferment. */
   paymentNumber: number | null;
-  kind: 'scheduled' | 'extra';
+  kind: 'scheduled' | 'extra' | 'deferral';
   date: IsoDate;
   beginningBalance: string;
   scheduledPayment: string;
@@ -21,8 +21,45 @@ export interface ScheduleRow {
   endingBalance: string;
   cumulativeInterest: string;
   cumulativePrincipal: string;
+  /** Annual note rate in effect for the row, percent with 3 decimals. */
+  ratePercent: string;
+  /** Daily simple interest: interest accrued but not yet paid after this row. */
+  unpaidInterest: string;
+  /** What happened at this row: rate change, end of interest-only period, recast, ... */
+  events: PaymentEvent[];
   isFinal: boolean;
   includesBalloon: boolean;
+}
+
+export type PaymentEvent =
+  | 'rate-change'
+  | 'interest-only'
+  | 'interest-only-ends'
+  | 'deferral'
+  | 'deferral-ends'
+  | 'recast'
+  | 'payment-adjustment'
+  | 'balance-cap'
+  | 'payment-step';
+
+/** A point where the scheduled payment changes. */
+export interface PaymentChange {
+  paymentNumber: number;
+  date: IsoDate;
+  payment: string;
+  ratePercent: string;
+  events: PaymentEvent[];
+}
+
+/** One ARM rate adjustment, with the cap bounds it was held within. */
+export interface ArmAdjustmentSummary {
+  paymentNumber: number;
+  date: IsoDate;
+  indexPercent: string;
+  fullyIndexedPercent: string;
+  ratePercent: string;
+  lowPercent: string;
+  highPercent: string;
 }
 
 export interface PaymentBreakdown {
@@ -69,6 +106,21 @@ export interface LoanSummary {
   /** Regulation Z finance charge: interest plus all fees. */
   financeCharge: string;
   noteRatePercent: string;
+  /** The first scheduled payment (interest only, a starting payment, or the level payment). */
+  initialPayment: string;
+  /** Every change in the scheduled payment, starting with the first payment. Interest-only
+   * periods appear once, at their start. */
+  paymentChanges: PaymentChange[];
+  /** Highest balance the loan reaches, and when (above the opening balance only with negative amortization or deferments). */
+  maxBalance: string;
+  maxBalanceDate: IsoDate;
+  interestOnlyPayments: number;
+  /** Scheduled payments whose amount did not cover the interest due. */
+  negativeAmortizationPayments: number;
+  /** Highest and lowest note rate over the loan, in percent. */
+  highestRatePercent: string;
+  lowestRatePercent: string;
+  armAdjustments: ArmAdjustmentSummary[];
   /** Computed APR, percent with 3 decimals, or null when undefined. */
   aprPercent: string | null;
   statedAprPercent: string | null;

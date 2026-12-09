@@ -16,5 +16,6 @@ export {
   compareResults,
   withoutVoluntaryPayments,
   ENGINE_VERSION,
+  EVENT_TEXT,
   type CalculationOutcome,
 } from './calculate';

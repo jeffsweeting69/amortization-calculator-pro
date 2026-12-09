@@ -33,6 +33,7 @@ export function loanTitle(result: LoanResult): string {
 }
 
 export function paymentLabel(row: LoanResult['schedule'][number]): string {
+  if (row.kind === 'deferral') return 'Pause';
   return row.kind === 'extra' ? 'Extra' : String(row.paymentNumber);
 }
 

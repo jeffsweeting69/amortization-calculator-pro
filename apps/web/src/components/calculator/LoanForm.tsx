@@ -255,6 +255,9 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
                 <option value="standard">Standard (equal periods; most mortgages)</option>
                 <option value="monthly-30-360">Monthly accrual, 30/360 dates</option>
                 <option value="actual-days">Actual days between payment dates</option>
+                <option value="daily-simple">
+                  Daily simple interest (auto and personal loans)
+                </option>
               </select>
             )}
           </Field>
@@ -265,7 +268,9 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
                 name="dayCount"
                 value={form.dayCount}
                 aria-describedby={p.describedBy}
-                disabled={form.accrualMethod !== 'actual-days'}
+                disabled={
+                  form.accrualMethod !== 'actual-days' && form.accrualMethod !== 'daily-simple'
+                }
                 onChange={(e) => onChange({ dayCount: e.target.value as FormState['dayCount'] })}
                 className={`${inputClass(false)} disabled:opacity-60`}
               >

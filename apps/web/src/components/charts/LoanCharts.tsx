@@ -35,6 +35,7 @@ const C = {
 const usd = (n: number) => formatMoney(n.toFixed(2));
 const usdShort = (n: number) =>
   Math.abs(n) >= 1000 ? `$${Math.round(n / 1000).toLocaleString('en-US')}k` : `$${Math.round(n)}`;
+const dollars = (v: number) => '$' + Math.round(v).toLocaleString('en-US');
 const legendProps = {
   itemSorter: null,
   wrapperStyle: { fontSize: 12 },
@@ -69,9 +70,7 @@ function ChartCard({
         </h3>
         <p className="mt-0.5 text-sm text-muted">{description}</p>
       </figcaption>
-      <div className={`mt-4 ${height}`}>
-        {children}
-      </div>
+      <div className={`mt-4 ${height}`}>{children}</div>
       <details className="mt-3 text-sm">
         <summary className="cursor-pointer font-medium text-primary">
           Show the data as a table
@@ -262,6 +261,8 @@ export function LoanCharts({ result, original, comparison }: LoanChartsProps) {
           </ResponsiveContainer>
         </ChartCard>
 
+        <PaymentRateCharts result={result} />
+
         <ChartCard
           id="principal-interest"
           title="Principal and interest by year"
@@ -445,6 +446,147 @@ export function LoanCharts({ result, original, comparison }: LoanChartsProps) {
         ) : null}
       </div>
     </section>
+  );
+}
+
+interface PaymentPoint {
+  date: string;
+  number: number;
+  payment: number;
+  rate: number;
+}
+
+function PaymentTooltip({ active, payload }: TooltipContentProps<ValueType, NameType>) {
+  const p = active && payload?.[0] ? (payload[0].payload as PaymentPoint) : null;
+  if (!p) return null;
+  return (
+    <div className="rounded-lg border border-border bg-surface px-3 py-2 text-xs shadow-md">
+      <p className="font-medium">
+        Payment {p.number}, {formatDate(p.date)}
+      </p>
+      <p className="num mt-1">Payment {usd(p.payment)}</p>
+      <p className="num">Rate {p.rate.toFixed(3)}%</p>
+    </div>
+  );
+}
+
+/**
+ * Payment and rate over time, for loans whose payment or rate changes. Two separate charts with
+ * their own axes, never one dual-axis chart. A balloon is left out of the payment line (it would
+ * flatten everything else) and called out in the description instead.
+ */
+function PaymentRateCharts({ result }: { result: LoanResult }) {
+  const s = result.summary;
+  const points = useMemo<PaymentPoint[]>(
+    () =>
+      result.schedule
+        .filter((r) => r.kind === 'scheduled' && !(r.isFinal && r.includesBalloon))
+        .map((r) => ({
+          date: r.date,
+          number: r.paymentNumber ?? r.number,
+          payment: Number(r.scheduledPayment),
+          rate: Number(r.ratePercent),
+        })),
+    [result],
+  );
+  const paymentChanges = s.paymentChanges.length > 1;
+  const rateChanges = s.highestRatePercent !== s.lowestRatePercent;
+  if (!paymentChanges && !rateChanges) return null;
+  const tick = (iso: string) => iso.slice(0, 4);
+  const yearly = points.filter(
+    (p, i) => i === 0 || p.date.slice(0, 4) !== points[i - 1]!.date.slice(0, 4),
+  );
+  const balloon = Number(s.balloonAmount) > 0;
+  return (
+    <>
+      {paymentChanges ? (
+        <ChartCard
+          id="payment"
+          title="Payment over time"
+          description={`The scheduled payment for each period.${balloon ? ` The final payment includes a ${formatMoney(s.balloonAmount)} balloon, not shown in the line.` : ''}`}
+          table={
+            <DataTable
+              caption="Payment changes"
+              head={['From payment', 'Date', 'Payment', 'Rate']}
+              rows={s.paymentChanges.map((c) => [
+                c.paymentNumber,
+                c.date,
+                formatMoney(c.payment),
+                `${Number(c.ratePercent).toFixed(3)}%`,
+              ])}
+            />
+          }
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={points} margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
+              <CartesianGrid stroke={C.grid} vertical={false} />
+              <XAxis dataKey="date" tickFormatter={tick} minTickGap={32} {...axis} />
+              <YAxis
+                tickFormatter={dollars}
+                width={64}
+                {...axis}
+                axisLine={false}
+                domain={[0, 'auto']}
+              />
+              <Tooltip
+                content={PaymentTooltip}
+                cursor={{ stroke: C.text, strokeDasharray: '3 3' }}
+              />
+              <Line
+                name="Payment"
+                type="stepAfter"
+                dataKey="payment"
+                stroke={C.principal}
+                strokeWidth={2}
+                dot={false}
+                isAnimationActive={false}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </ChartCard>
+      ) : null}
+      {rateChanges ? (
+        <ChartCard
+          id="rate"
+          title="Interest rate over time"
+          description={`The rate charged in each period, from ${Number(s.lowestRatePercent).toFixed(3)}% to ${Number(s.highestRatePercent).toFixed(3)}%.`}
+          table={
+            <DataTable
+              caption="Rate at the start of each year"
+              head={['Year', 'Rate']}
+              rows={yearly.map((p) => [p.date.slice(0, 4), `${p.rate.toFixed(3)}%`])}
+            />
+          }
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={points} margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
+              <CartesianGrid stroke={C.grid} vertical={false} />
+              <XAxis dataKey="date" tickFormatter={tick} minTickGap={32} {...axis} />
+              <YAxis
+                tickFormatter={(v: number) => `${v}%`}
+                width={56}
+                {...axis}
+                axisLine={false}
+                domain={[0, 'auto']}
+              />
+              <Tooltip
+                content={PaymentTooltip}
+                cursor={{ stroke: C.text, strokeDasharray: '3 3' }}
+              />
+              <Line
+                name="Rate"
+                type="stepAfter"
+                dataKey="rate"
+                stroke={C.principal}
+                strokeWidth={2}
+                dot={false}
+                isAnimationActive={false}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </ChartCard>
+      ) : null}
+    </>
   );
 }
 

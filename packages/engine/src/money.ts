@@ -36,7 +36,8 @@ export function roundMoney(value: Decimal, mode: RoundingMode = 'half-up'): Deci
 
 /** Fixed two-decimal string, e.g. "1199.10". Used for all serialized money. */
 export function money(value: Decimal): string {
-  return value.toFixed(2);
+  // Never print "-0.00".
+  return value.isZero() ? '0.00' : value.toFixed(2);
 }
 
 export function sum(values: Iterable<Decimal>): Decimal {

@@ -52,7 +52,7 @@ Standard fixed-rate amortization (A), monthly interest accrual (C), actual-days 
 
 Phase 2, Amortization engine (approved 2026-12-09; see below).
 
-## Phase 2: Amortization engine (complete, awaiting approval)
+## Phase 2: Amortization engine (complete, approved)
 
 ### Completed features
 
@@ -123,3 +123,76 @@ months sooner.
 ### Recommended next phase
 
 Phase 3, Advanced loan calculations, after approval.
+
+## Phase 3: Advanced loan calculations (complete, awaiting approval)
+
+### Completed features
+
+- **Engine structures**: daily simple interest on actual payment dates (early and late
+  payments, unpaid interest carried), rate changes on chosen dates (recalculate or keep the
+  payment), ARMs (fixed period, adjustment interval, index path, margin, first / periodic /
+  lifetime caps, floor, rounding step), interest-only periods, balloon loans set by an
+  amortization period, deferment and forbearance (interest capitalized or forgiven, later due
+  dates shifted), custom payment steps, negative amortization (payment cap, balance cap, recast
+  resets), and recasts with fees. Every structure goes through validation with clear combination
+  rules, and every result names its method and assumptions.
+- **Seven calculators**, each opening with a worked example and a side-by-side comparison of
+  separately checked engine runs:
+  - Variable Rate and ARM (`/variable-rate-calculator/`): rate never changes, your path, worst
+    case the caps allow, and an optional fixed-rate alternative.
+  - Interest-Only (`/interest-only-calculator/`), Balloon (`/balloon-payment-calculator/`),
+    Mortgage Recast (`/mortgage-recast-calculator/`: no lump sum, prepay without recast, recast).
+  - Negative Amortization (`/negative-amortization-calculator/`), Daily Simple Interest
+    (`/daily-interest-calculator/`), Deferment and Custom Payments (`/custom-payment-calculator/`).
+- **Results**: payment changes table (when and why), ARM adjustments table (index, index + margin,
+  allowed range, new rate), payment and rate over time as two separate charts with data tables,
+  schedule columns for rate, unpaid interest and notes (shown only when used), and deferment rows.
+- **Advanced Calculators hub** (`/calculators/`): all 20 calculators in spec section 12, with
+  links that carry the current loan; the 11 that need Phase 4 work are marked "Coming in phase 4".
+  Navigation link is live.
+- The structures live in the URL like everything else. Pages without an editor for a structure
+  still apply it and say so, with a link to the calculator that edits it.
+- Methodology page explains each structure.
+
+### Calculation methods added
+
+See `docs/FINANCIAL_CALCULATION_SPEC.md`, "Phase 3 structures", including the new invariants.
+
+### Tests executed and results (2026-12-09)
+
+| Check                                                                                                           | Result         |
+| --------------------------------------------------------------------------------------------------------------- | -------------- |
+| Engine unit, golden, APR and property tests                                                                     | 135 / 135 pass |
+| Golden schedules from the independent Python model (71 cases, 31 new Phase 3 cases, every row to the cent)      | 71 / 71 match  |
+| Python model: rewritten general runner reproduces all 40 Phase 2 cases exactly                                  | Identical      |
+| Golden file regenerated from the Python model and compared                                                      | Identical      |
+| Randomized stress run: 3,000 generated Phase 3 loans (2,495 valid inputs) through all invariants                | 0 failures     |
+| Report builders                                                                                                 | 11 / 11 pass   |
+| Web unit tests (URL round trip for every structure, each calculator's example and comparisons, error mapping)   | 32 / 32 pass   |
+| Playwright e2e, desktop and mobile: 39 scenarios incl. axe WCAG 2.2 AA and no sideways scroll on every new page | 78 / 78 pass   |
+| ESLint, TypeScript, production build                                                                            | Pass           |
+
+Spot checks: $500,000 at 6.5% with 10 years interest-only pays $2,708.33, then $3,727.87; the
+example 5/1 ARM (5.75% start, 2/1/5 caps) reaches its 10.75% lifetime cap in the worst case;
+paying the first payment 19 days late on a $500,000 daily-interest loan costs $14.35 more interest.
+
+### Issues found and fixed during testing
+
+- Wide comparison tables on phones were not keyboard-scrollable (axe); they are now focusable
+  regions.
+- The negative amortization example's starting payment covered the interest, so the balance did
+  not grow; the example now starts below the interest.
+- Payment chart axis labels rounded to the same "$2k"; they now show whole dollars.
+
+### Known limitations
+
+- ARMs and negative amortization are monthly only; daily interest cannot be combined with
+  deferments.
+- Future rates are inputs, not forecasts; the worst case assumes every adjustment hits its cap.
+- PDF, Excel and CSV exports include every row and the method, but do not yet have rate,
+  unpaid-interest and notes columns.
+- 11 of the 20 library calculators are Phase 4 work and are marked as coming.
+
+### Recommended next phase
+
+Phase 4, Financial analysis, after approval.

@@ -16,6 +16,8 @@ packages/engine/        @acp/engine: all financial calculations (no UI, storage 
   src/frequency.ts      weekly ... annual; payment-date generation
   src/extras.ts         expands recurring and one-time extra payments into dated events
   src/validation.ts     Zod schema: the only way input enters the engine
+  src/timeline.ts       due dates with deferments shifting later payments
+  src/rates.ts          rate changes, ARM adjustments with caps, rounding steps
   src/schedule.ts       accrual, payment solver, schedule builder, final-payment adjustment
   src/apr.ts            Regulation Z Appendix J actuarial APR
   src/invariants.ts     reconciliation checks run on every schedule
@@ -26,10 +28,14 @@ packages/reports/       @acp/reports: PDF (pdf-lib), Excel (own XLSX writer on f
 reference/              independent Python reference model and its golden output
 apps/web/               Next.js static site (App Router, output: 'export')
   src/app/              routes: /, /loan-calculator/, /amortization-schedule/,
-                        /extra-payment-calculator/, /reports/, /methodology/
+                        /extra-payment-calculator/, /reports/, /methodology/, /calculators/,
+                        and seven advanced calculators (variable rate, interest-only, balloon,
+                        recast, negative amortization, daily interest, custom payments)
   src/components/       layout/, calculator/ (form, results, shared workspace),
-                        extras/ (editor, comparison), schedule/, charts/ (Recharts), reports/
-  src/lib/              form and URL state, scenario (original vs changed), schedule
+                        extras/ (editor, comparison), advanced/ (structure editors, scenario
+                        and payment-change tables), schedule/, charts/ (Recharts), reports/
+  src/lib/              form and URL state, scenario (original vs changed), advanced
+                        comparisons and examples, calculator catalogue, schedule
                         summaries, chart data, formatting, navigation
   e2e/                  Playwright tests (desktop + mobile, accessibility, privacy)
 docs/                   the five planning documents

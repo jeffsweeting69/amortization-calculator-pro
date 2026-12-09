@@ -149,7 +149,7 @@ export function writeXlsx(sheets: Sheet[]): Uint8Array {
 
 function scheduleRows(result: LoanResult): Cell[][] {
   return result.schedule.map((r) => [
-    r.kind === 'extra' ? t(paymentLabel(r)) : int(r.paymentNumber ?? 0),
+    r.paymentNumber === null ? t(paymentLabel(r)) : int(r.paymentNumber),
     date(r.date),
     money(r.beginningBalance),
     money(r.scheduledPayment),

@@ -137,8 +137,36 @@ voluntary and Regulation Z discloses the contract.
     rounding can accumulate).
 11. No payment is larger than the amount needed to pay the loan off.
 
+## Phase 3 structures
+
+The schedule builder is event-driven: a payment is recalculated only at a payment event
+(rate change, interest-only start or end, deferment end, recast, yearly negative-amortization
+adjustment, balance cap, or a payment step). A recalculation solves the level payment that
+brings the balance to the target over the remaining amortization periods (0, or the balloon).
+
+| Structure               | Rule                                                                                                                                                                                                                                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Daily simple interest   | interest_k = round(P x rate x days(last actual payment, this payment) / basis). Payment pays interest first; any shortfall is carried as unpaid interest (never capitalized, never earns interest). Individual payments can be moved to an actual date; later due dates do not move.                     |
+| Rate changes            | A change dated d applies from the first period starting on or after d. Standard and 30/360 use the rate at the period start; actual-day and daily methods split the period's interest at d. Payment is recalculated (default) or kept.                                                                   |
+| ARM                     | Change k takes effect on the due date of payment F + k x A (F fixed months, A adjustment months). Rate = round_step(index + margin, half-up), clamped to [prev - cap, prev + cap] (first or periodic cap), [floor, start + lifetime cap], and never below 0. Floor defaults to the margin. Monthly only. |
+| Interest-only           | Payments 1..m (m = round(months x ppy / 12), at most n - 1) equal the interest; then the payment amortizes the balance over n - m periods.                                                                                                                                                               |
+| Balloon (amortization)  | Payment solved over the amortization period; the last payment of the term pays the remaining balance.                                                                                                                                                                                                    |
+| Deferment / forbearance | No payments for the pause; later due dates shift by its length. A deferment row capitalizes the accrued interest (or waives it), then the payment is recalculated over the remaining periods.                                                                                                            |
+| Payment steps           | From payment p, the scheduled payment is the amount given. The final payment clears what is left (warning when it is large).                                                                                                                                                                             |
+| Negative amortization   | Payment starts at the given amount. Unpaid interest is added to principal. Checked in order each period: balance above cap% of the opening balance -> full payment; recast every R months -> full payment; each 12 months -> min(full, P x (1 + cap)). Monthly only.                                     |
+| Recast                  | Lump sum applied with the scheduled payment on or after its date; the fee is recorded in fees; the payment is recalculated over the remaining term.                                                                                                                                                      |
+
+Combination rules are enforced by validation (for example: ARMs and negative amortization are
+monthly only, negative amortization excludes daily interest, interest-only, steps and recasts;
+daily interest cannot use 30/360; moved payment dates require daily interest).
+
+Added invariants: payments change only at events, interest-only payments equal the interest,
+unpaid interest reconciles, and every rate stays within its caps. Invariant 10 (final payment
+close to regular) does not apply to schedules with these structures.
+
+Reference: 31 Phase 3 golden cases (ids `p3-*`) from the independent Python model, every row to
+the cent, plus a randomized property test over all structures.
+
 ## Not yet modeled (later phases)
 
-Daily simple interest on actual payment dates, variable and adjustable rates, interest-only and
-deferred periods beyond the grace period, negative-amortization caps, recasts,
-irregular custom schedules and per-period fees.
+Per-period fees (escrow, PMI), refinancing, multi-loan comparison and debt payoff (Phase 4).

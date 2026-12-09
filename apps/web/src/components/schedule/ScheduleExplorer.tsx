@@ -3,10 +3,16 @@
 import type { LoanResult, ScheduleRow } from '@acp/engine';
 import { Fragment, useId, useMemo, useRef, useState } from 'react';
 import { inputClass } from '@/components/calculator/Field';
+import { EVENT_TEXT } from '@acp/engine';
 import { formatDate, formatMoney } from '@/lib/format';
 import { matchesSearch, sortRows, summarize, type SortKey } from '@/lib/schedule';
 
-const COLUMNS: { key: SortKey; label: string }[] = [
+interface Column {
+  key: SortKey | 'events';
+  label: string;
+}
+
+const COLUMNS: Column[] = [
   { key: 'number', label: 'No.' },
   { key: 'date', label: 'Date' },
   { key: 'beginningBalance', label: 'Beginning balance' },
@@ -21,14 +27,32 @@ const COLUMNS: { key: SortKey; label: string }[] = [
   { key: 'cumulativePrincipal', label: 'Cumulative principal' },
 ];
 
+/** Columns that only appear when the loan uses them: a changing rate, unpaid interest, events. */
+function columnsFor(rows: ScheduleRow[]): Column[] {
+  const cols = [...COLUMNS];
+  const at = (key: SortKey) => cols.findIndex((c) => c.key === key);
+  if (new Set(rows.map((r) => r.ratePercent)).size > 1)
+    cols.splice(at('beginningBalance'), 0, { key: 'ratePercent', label: 'Rate' });
+  if (rows.some((r) => Number(r.unpaidInterest) > 0))
+    cols.splice(at('endingBalance') + 1, 0, { key: 'unpaidInterest', label: 'Unpaid interest' });
+  if (rows.some((r) => r.events.length > 0)) cols.push({ key: 'events', label: 'Notes' });
+  return cols;
+}
+
+export function eventNotes(r: ScheduleRow): string {
+  return r.events.map((e) => EVENT_TEXT[e]).join('; ');
+}
+
 type View = 'payments' | 'year' | 'month';
 
 function rowLabel(r: ScheduleRow): string {
+  if (r.kind === 'deferral') return 'Pause';
   return r.paymentNumber === null ? 'Extra' : String(r.paymentNumber);
 }
 
 function rowClass(r: ScheduleRow): string {
   if (r.isFinal) return 'bg-secondary/15 font-medium';
+  if (r.kind === 'deferral') return 'bg-background italic';
   if (r.kind === 'extra' || Number(r.additionalPayment) > 0) return 'bg-warning/25';
   return '';
 }
@@ -61,6 +85,7 @@ export function ScheduleExplorer({
   const searchId = useId();
 
   const years = useMemo(() => [...new Set(rows.map((r) => r.date.slice(0, 4)))], [rows]);
+  const columns = useMemo(() => columnsFor(rows), [rows]);
   const visible = useMemo(() => {
     const filtered = rows.filter(
       (r) => (year === 'all' || r.date.startsWith(year)) && matchesSearch(r, query),
@@ -226,7 +251,7 @@ export function ScheduleExplorer({
               <caption className="sr-only">Amortization schedule, one row per payment</caption>
               <thead className="sticky top-0 z-10 bg-background text-muted">
                 <tr>
-                  {COLUMNS.map((c) => (
+                  {columns.map((c) => (
                     <th
                       key={c.key}
                       scope="col"
@@ -239,16 +264,20 @@ export function ScheduleExplorer({
                       }
                       className="px-2 py-2 font-medium"
                     >
-                      <button
-                        type="button"
-                        onClick={() => toggleSort(c.key)}
-                        className="inline-flex items-center gap-1 hover:text-ink"
-                      >
-                        {c.label}
-                        <span aria-hidden="true" className="w-2">
-                          {sort.key === c.key ? (sort.dir === 'asc' ? '▲' : '▼') : ''}
-                        </span>
-                      </button>
+                      {c.key === 'events' ? (
+                        c.label
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => toggleSort(c.key as SortKey)}
+                          className="inline-flex items-center gap-1 hover:text-ink"
+                        >
+                          {c.label}
+                          <span aria-hidden="true" className="w-2">
+                            {sort.key === c.key ? (sort.dir === 'asc' ? '▲' : '▼') : ''}
+                          </span>
+                        </button>
+                      )}
                     </th>
                   ))}
                 </tr>
@@ -264,7 +293,7 @@ export function ScheduleExplorer({
                           <Fragment key={y}>
                             <tr className="border-t border-border bg-background">
                               <th
-                                colSpan={COLUMNS.length}
+                                colSpan={columns.length}
                                 scope="rowgroup"
                                 className="px-2 py-1.5 text-left"
                               >
@@ -283,14 +312,16 @@ export function ScheduleExplorer({
                                 <span className="hidden font-semibold print:inline">{y}</span>
                               </th>
                             </tr>
-                            {open ? inYear.map((r) => <Row key={r.number} r={r} />) : null}
+                            {open
+                              ? inYear.map((r) => <Row key={r.number} r={r} columns={columns} />)
+                              : null}
                           </Fragment>
                         );
                       })
-                  : visible.map((r) => <Row key={r.number} r={r} />)}
+                  : visible.map((r) => <Row key={r.number} r={r} columns={columns} />)}
                 {visible.length === 0 ? (
                   <tr>
-                    <td colSpan={COLUMNS.length} className="px-2 py-6 text-center text-muted">
+                    <td colSpan={columns.length} className="px-2 py-6 text-center text-muted">
                       No payments match.
                     </td>
                   </tr>
@@ -350,28 +381,46 @@ export function ScheduleExplorer({
   );
 }
 
-function Row({ r }: { r: ScheduleRow }) {
+function Row({ r, columns }: { r: ScheduleRow; columns: Column[] }) {
   return (
     <tr className={`border-t border-border ${rowClass(r)}`}>
-      <th scope="row" className={`${cell} num font-normal`}>
-        {rowLabel(r)}
-        {r.isFinal ? <span className="sr-only"> (final payment)</span> : null}
-      </th>
-      <td className={`${cell} whitespace-nowrap`}>
-        <time dateTime={r.date} title={formatDate(r.date)}>
-          {r.date}
-        </time>
-      </td>
-      <td className={cell}>{formatMoney(r.beginningBalance)}</td>
-      <td className={cell}>{formatMoney(r.scheduledPayment)}</td>
-      <td className={cell}>{formatMoney(r.additionalPayment)}</td>
-      <td className={cell}>{formatMoney(r.totalPayment)}</td>
-      <td className={cell}>{formatMoney(r.interest)}</td>
-      <td className={cell}>{formatMoney(r.principal)}</td>
-      <td className={cell}>{formatMoney(r.fees)}</td>
-      <td className={cell}>{formatMoney(r.endingBalance)}</td>
-      <td className={cell}>{formatMoney(r.cumulativeInterest)}</td>
-      <td className={cell}>{formatMoney(r.cumulativePrincipal)}</td>
+      {columns.map((c) => {
+        switch (c.key) {
+          case 'number':
+            return (
+              <th key={c.key} scope="row" className={`${cell} num font-normal`}>
+                {rowLabel(r)}
+                {r.isFinal ? <span className="sr-only"> (final payment)</span> : null}
+              </th>
+            );
+          case 'date':
+            return (
+              <td key={c.key} className={`${cell} whitespace-nowrap`}>
+                <time dateTime={r.date} title={formatDate(r.date)}>
+                  {r.date}
+                </time>
+              </td>
+            );
+          case 'ratePercent':
+            return (
+              <td key={c.key} className={cell}>
+                {Number(r.ratePercent).toFixed(3)}%
+              </td>
+            );
+          case 'events':
+            return (
+              <td key={c.key} className={`${cell} min-w-48 text-left font-sans`}>
+                {eventNotes(r)}
+              </td>
+            );
+          default:
+            return (
+              <td key={c.key} className={cell}>
+                {formatMoney(r[c.key])}
+              </td>
+            );
+        }
+      })}
     </tr>
   );
 }

@@ -3,12 +3,30 @@
 import { FREQUENCIES, type LoanResult } from '@acp/engine';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useDeferredValue, useMemo, type ReactNode } from 'react';
 import { ComparisonPanel } from '@/components/extras/ComparisonPanel';
 import { ExtrasEditor } from '@/components/extras/ExtrasEditor';
 import { ExportPanel } from '@/components/reports/ExportPanel';
 import { ScheduleExplorer } from '@/components/schedule/ScheduleExplorer';
-import { errorsByField } from '@/lib/form';
+import {
+  ArmAdjustmentsTable,
+  PaymentChangesTable,
+  ScenarioTable,
+  StructuresNotice,
+} from '@/components/advanced/AdvancedResults';
+import {
+  BalloonEditor,
+  DeferralEditor,
+  InterestOnlyEditor,
+  NegAmEditor,
+  PaymentDatesEditor,
+  RateEditor,
+  RecastEditor,
+  StepsEditor,
+  type EditorProps,
+} from '@/components/advanced/Editors';
+import { compareScenarios, variantPreset, type AdvancedVariant } from '@/lib/advanced';
+import { errorsByField, structuresInUse, type FormState } from '@/lib/form';
 import { formatMoney } from '@/lib/format';
 import { LoanForm } from './LoanForm';
 import {
@@ -31,13 +49,71 @@ const LoanCharts = dynamic(
 );
 
 /** Which calculator page this is. Every page shares the same loan, engine and URL state. */
-export type WorkspaceVariant = 'loan' | 'schedule' | 'extra' | 'reports';
+export type WorkspaceVariant = 'loan' | 'schedule' | 'extra' | 'reports' | AdvancedVariant;
+
+const ADVANCED: Record<
+  AdvancedVariant,
+  { editors: ((p: EditorProps) => ReactNode)[]; handles: string[]; compareTitle: string }
+> = {
+  variable: {
+    editors: [RateEditor],
+    handles: ['rate changes', 'adjustable rate'],
+    compareTitle: 'Adjustable or fixed?',
+  },
+  'interest-only': {
+    editors: [InterestOnlyEditor],
+    handles: ['interest-only period'],
+    compareTitle: 'Interest-only or repaid from the start?',
+  },
+  balloon: {
+    editors: [BalloonEditor],
+    handles: ['balloon'],
+    compareTitle: 'Balloon or fully repaid?',
+  },
+  recast: { editors: [RecastEditor], handles: [], compareTitle: 'Recast, prepay, or neither?' },
+  negam: {
+    editors: [NegAmEditor],
+    handles: ['negative amortization'],
+    compareTitle: 'Low starting payment or full payment?',
+  },
+  daily: {
+    editors: [DailyInterestEditor, PaymentDatesEditor],
+    handles: ['daily simple interest'],
+    compareTitle: 'On time or on your dates?',
+  },
+  custom: {
+    editors: [DeferralEditor, StepsEditor],
+    handles: ['deferment', 'custom payments'],
+    compareTitle: 'With and without your changes',
+  },
+};
+
+const isAdvanced = (v: WorkspaceVariant): v is AdvancedVariant => v in ADVANCED;
+
+function DailyInterestEditor({ form, onChange }: EditorProps) {
+  if (form.accrualMethod === 'daily-simple') return null;
+  return (
+    <div className="rounded-xl border border-warning bg-warning/10 p-5 text-sm">
+      <p>This page is for loans that charge daily simple interest, like most auto loans.</p>
+      <button
+        type="button"
+        onClick={() =>
+          onChange({ accrualMethod: 'daily-simple', dayCount: 'actual/365' } as Partial<FormState>)
+        }
+        className="mt-3 rounded-md bg-primary px-3 py-1.5 font-medium text-white"
+      >
+        Use daily simple interest
+      </button>
+    </div>
+  );
+}
 
 const PAGE_LINKS: { variant: WorkspaceVariant; href: string; label: string }[] = [
   { variant: 'loan', href: '/loan-calculator/', label: 'Loan calculator' },
   { variant: 'schedule', href: '/amortization-schedule/', label: 'Amortization schedule' },
   { variant: 'extra', href: '/extra-payment-calculator/', label: 'Extra payments' },
   { variant: 'reports', href: '/reports/', label: 'Reports and downloads' },
+  { variant: 'variable', href: '/calculators/', label: 'Advanced calculators' },
 ];
 
 function Collapsible({
@@ -63,7 +139,17 @@ function Collapsible({
  */
 export function LoanCalculator({ variant = 'loan' }: { variant?: WorkspaceVariant }) {
   const withPrepayments = variant !== 'loan';
-  const { form, search, scenario, update, reset } = useLoanWorkspace(withPrepayments);
+  const advanced = isAdvanced(variant) ? ADVANCED[variant] : null;
+  const { form, search, scenario, update, reset } = useLoanWorkspace(
+    withPrepayments,
+    isAdvanced(variant) ? (first) => variantPreset(variant, first) : undefined,
+  );
+  const deferred = useDeferredValue(form);
+  const scenarios = useMemo(
+    () => (isAdvanced(variant) ? compareScenarios(variant, deferred) : null),
+    [variant, deferred],
+  );
+  const otherStructures = structuresInUse(form).filter((l) => !advanced?.handles.includes(l));
   const { outcome, original, comparison } = scenario;
   const errors = outcome.ok ? {} : errorsByField(outcome.errors);
   const hasChanges = Boolean(comparison);
@@ -82,6 +168,13 @@ export function LoanCalculator({ variant = 'loan' }: { variant?: WorkspaceVarian
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 pb-16 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:pb-0">
       <div className="no-print">
         <LoanForm form={form} errors={errors} onChange={update} />
+        {advanced
+          ? advanced.editors.map((Editor, i) => (
+              <div key={i} className="mt-5">
+                <Editor form={form} errors={errors} onChange={update} />
+              </div>
+            ))
+          : null}
         {variant === 'extra' ? <div className="mt-5">{extras}</div> : null}
         {variant === 'schedule' || variant === 'reports' ? (
           <Collapsible
@@ -104,20 +197,23 @@ export function LoanCalculator({ variant = 'loan' }: { variant?: WorkspaceVarian
         >
           <p className="font-medium">Use this loan in</p>
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-            {PAGE_LINKS.filter((l) => l.variant !== variant).map((l) => (
-              <li key={l.href}>
-                <Link
-                  href={`${l.href}?${search}`}
-                  className="text-primary underline-offset-2 hover:underline"
-                >
-                  {l.label}
-                </Link>
-              </li>
-            ))}
+            {PAGE_LINKS.filter((l) => l.variant !== variant || l.href === '/calculators/').map(
+              (l) => (
+                <li key={l.href}>
+                  <Link
+                    href={`${l.href}?${search}`}
+                    className="text-primary underline-offset-2 hover:underline"
+                  >
+                    {l.label}
+                  </Link>
+                </li>
+              ),
+            )}
           </ul>
         </nav>
       </div>
       <div id="results" className="flex scroll-mt-4 flex-col gap-5" aria-label="Results">
+        <StructuresNotice labels={otherStructures} search={search} />
         {!outcome.ok ? (
           <div
             role="status"
@@ -151,6 +247,11 @@ export function LoanCalculator({ variant = 'loan' }: { variant?: WorkspaceVarian
           </div>
         ) : (
           <Results
+            scenarios={
+              advanced && scenarios ? (
+                <ScenarioTable title={advanced.compareTitle} columns={scenarios} />
+              ) : null
+            }
             variant={variant}
             result={outcome.result}
             original={original}
@@ -163,11 +264,13 @@ export function LoanCalculator({ variant = 'loan' }: { variant?: WorkspaceVarian
 }
 
 function Results({
+  scenarios,
   variant,
   result,
   original,
   comparison,
 }: {
+  scenarios: ReactNode;
   variant: WorkspaceVariant;
   result: LoanResult;
   original: LoanResult | null;
@@ -180,6 +283,13 @@ function Results({
   return (
     <>
       <PaymentHero result={result} />
+      {scenarios}
+      {isAdvanced(variant) ? (
+        <>
+          <PaymentChangesTable result={result} />
+          <ArmAdjustmentsTable result={result} />
+        </>
+      ) : null}
       {variant === 'extra' ? (
         comparison ? (
           <ComparisonPanel comparison={comparison} />
@@ -228,7 +338,11 @@ function StickyPayment({ result }: { result: LoanResult }) {
         <p className="text-sm">
           <span className="text-muted">{FREQUENCIES[result.input.frequency].label} payment </span>
           <span className="num font-medium" data-testid="sticky-payment">
-            {formatMoney(result.summary.regularPayment)}
+            {formatMoney(
+              result.summary.paymentChanges.length > 1
+                ? result.summary.initialPayment
+                : result.summary.regularPayment,
+            )}
           </span>
         </p>
         <a

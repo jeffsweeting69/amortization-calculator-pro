@@ -140,7 +140,7 @@ def expand_extras(case, due_dates):
     return sorted(out, key=lambda e: e[0])  # Python's sort is stable
 
 
-def run(case):
+def run_v2(case):
     rate = D(case["annualRatePercent"]) / 100
     freq = case.get("frequency", "monthly")
     method = case.get("accrualMethod", "standard")
@@ -252,6 +252,323 @@ def run(case):
     return {"regularPayment": str(payment), "requiredPayment": str(required), "capitalizedInterest": str(cap), "rows": rows}
 
 
+
+# ---------------------------------------------------------------------------------------------
+# Phase 3: one general model. Payments are re-solved whenever an event changes them.
+# ---------------------------------------------------------------------------------------------
+
+def nth_date(first: date, i: int, freq: str) -> date:
+    return schedule_dates(first, i + 1, freq)[i]
+
+
+def timeline(case, n, n_amort, amort_start):
+    """Due dates after deferments, period start dates, and the deferment before each payment."""
+    freq = case.get("frequency", "monthly")
+    first = date.fromisoformat(case["firstPaymentDate"])
+    series = schedule_dates(first, n_amort + 12 * 61 * 6, freq) if case.get("deferrals") else schedule_dates(first, n_amort, freq)
+    order = sorted(enumerate(case.get("deferrals", [])), key=lambda t: (t[1]["startDate"], t[0]))
+    applied = set()
+    dates, starts, defer = [], [], {}
+    offset = 0
+    for j in range(n_amort):
+        periods, kind = 0, None
+        for idx, x in order:
+            if idx in applied:
+                continue
+            if series[j + offset] >= date.fromisoformat(x["startDate"]):
+                k = max(1, round(x["months"] * PPY[freq] / 12))
+                offset += k
+                periods += k
+                kind = kind or x.get("interest", "capitalize")
+                applied.add(idx)
+        prev = amort_start if j == 0 else dates[j - 1]
+        dates.append(series[j + offset])
+        if periods and j < n:
+            to = series[j + offset - 1]
+            defer[j] = (prev, to, periods, kind)
+            starts.append(to)
+        elif periods:
+            starts.append(series[j + offset - 1])
+        else:
+            starts.append(prev)
+    return dates, starts, defer
+
+
+def step_round(x: D, step: D) -> D:
+    if step <= 0:
+        return x
+    return (x / step).quantize(D(1), ROUND_HALF_UP) * step
+
+
+def arm_changes(case, dates, n):
+    arm = case.get("arm")
+    if not arm:
+        return []
+    start = D(case["annualRatePercent"])
+    floor = D(arm.get("floorPercent", arm["marginPercent"]))
+    ceiling = start + D(arm.get("lifetimeCapPercent", "5"))
+    idx_changes = sorted(arm.get("indexChanges", []), key=lambda c: c["date"])
+    out, prev, k = [], start, 0
+    while True:
+        num = arm["initialFixedMonths"] + k * arm["adjustEveryMonths"]
+        if num >= n:
+            break
+        eff = dates[num - 1]
+        index = D(arm["indexPercent"])
+        for c in idx_changes:
+            if date.fromisoformat(c["date"]) <= eff:
+                index = D(c["indexPercent"])
+        full = step_round(index + D(arm["marginPercent"]), D(arm.get("roundingStepPercent", "0.125")))
+        cap = D(arm.get("initialCapPercent", "2")) if k == 0 else D(arm.get("periodicCapPercent", "1"))
+        lo = max(prev - cap, floor, D(0))
+        hi = min(prev + cap, ceiling)
+        rate = max(min(full, hi), lo)
+        out.append((eff, rate))
+        prev = rate
+        k += 1
+    return out
+
+
+def run(case):
+    freq = case.get("frequency", "monthly")
+    ppy = PPY[freq]
+    method = case.get("accrualMethod", "standard")
+    dc = case.get("dayCount", "actual/365")
+    iround = ROUND[case.get("interestRounding", "half-up")]
+    pround = ROUND_UP if case.get("paymentRounding") == "up" else ROUND_HALF_UP
+    start = date.fromisoformat(case["startDate"])
+    grace = case.get("gracePeriodMonths", 0)
+    principal = D(case["loanAmount"]) - D(case.get("downPayment", "0"))
+    opening = principal + D(case.get("financedFees", "0"))
+    balloon = D(case.get("balloonAmount", "0"))
+    n = round(case["termMonths"] * ppy / 12)
+    amort_months = case.get("amortizationMonths", 0)
+    n_amort = round(amort_months * ppy / 12) if amort_months else n
+    target = D(0) if amort_months else balloon
+    date_based = method in ("actual-days", "daily-simple")
+    daily = method == "daily-simple"
+    start_rate = F(case["annualRatePercent"]) / 100
+
+    def frac(a, b):
+        if method == "standard":
+            return F(1, ppy)
+        if method == "monthly-30-360":
+            return F(d30360(a, b), 360)
+        return year_fraction(a, b, dc)
+
+    amort_start = add_months(start, grace, start.day) if grace else start
+    cap = D(0)
+    if grace:
+        g = F(grace, 12) if method == "standard" else frac(start, amort_start)
+        cap = round_exact(F(opening) * start_rate * g, iround)
+    bal0 = opening + cap
+
+    dates_all, starts, defer = timeline(case, n, n_amort, amort_start)
+    dates = dates_all[:n]
+    if case.get("arm"):
+        events = [(e, F(r) / 100) for e, r in arm_changes(case, dates_all, n)]
+    else:
+        events = sorted(((date.fromisoformat(c["date"]), F(c["ratePercent"]) / 100) for c in case.get("rateChanges", [])), key=lambda t: t[0])
+
+    def rate_on(x):
+        r = start_rate
+        for e, v in events:
+            if e <= x:
+                r = v
+        return r
+
+    def accrue(balance, a, b):
+        """Exact interest from a to b, split at rate changes inside the range."""
+        total = F(0)
+        cur = a
+        for e, _ in events:
+            if cur < e < b:
+                total += F(balance) * rate_on(cur) * frac(cur, e)
+                cur = e
+        return total + F(balance) * rate_on(cur) * frac(cur, b)
+
+    fracs = [frac(starts[j], dates_all[j]) for j in range(n_amort)]
+
+    def solve(balance, j, rate):
+        # Payment A with balance * prod(g) - A * sum(prod of later g) = target, exactly.
+        g_all = [1 + rate * fracs[k] for k in range(j, n_amort)]
+        prod = F(1)
+        for g in g_all:
+            prod *= g
+        # sum over payments: product of growth after each payment
+        tail = F(1)
+        s = F(0)
+        for g in reversed(g_all):
+            s += tail
+            tail *= g
+        return (F(balance) * prod - F(target)) / s
+
+    def rnd_pay(x):
+        return round_exact(x, pround) if pround == ROUND_HALF_UP else (D(x.numerator) / D(x.denominator)).quantize(CENT, ROUND_UP)
+
+    override = D(case.get("paymentOverride", "0") or "0")
+    io_months = case.get("interestOnlyMonths", 0)
+    io_count = min(n - 1, round(io_months * ppy / 12)) if io_months else 0
+    steps = sorted(case.get("paymentSteps", []), key=lambda s_: s_["fromPayment"])
+    na = case.get("negativeAmortization")
+    mode = "steps" if steps else ("negam" if na else "level")
+    recalc_on_rate = mode == "level" and case.get("rateChangePayment", "recalculate") == "recalculate"
+    extras = expand_extras(case, dates)
+    rule = case.get("extraApplication", "with-scheduled-payment")
+    recasts = sorted(((date.fromisoformat(r["date"]), D(r["amount"]).quantize(CENT, ROUND_HALF_UP), D(r.get("fee", "0")).quantize(CENT, ROUND_HALF_UP)) for r in case.get("recasts", [])), key=lambda t: t[0])
+    actual = {c["paymentNumber"] - 1: date.fromisoformat(c["date"]) for c in case.get("paymentDateChanges", [])}
+
+    rows = []
+    bal = bal0
+    unpaid = D(0)
+    xi = ri = 0
+    finished = False
+    recast_pending = False
+    level = level_rate = required = None
+    pay_now = D(0)
+    prev_rate = start_rate
+    last_actual = amort_start
+
+    def row(tag, dt, begin, total, interest, prin, end, unp, fee):
+        rows.append([tag, iso(dt), str(begin), str(total), str(interest), str(prin), str(end), str(unp), str(fee)])
+
+    for j in range(n):
+        dt = dates[j]
+        ps = starts[j]
+        ev = []
+        if j in defer:
+            frm, to, periods, kind = defer[j]
+            r_d = rate_on(frm)
+            a = last_actual if daily else frm
+            if date_based:
+                ex = accrue(bal, a, to)
+            elif method == "standard":
+                ex = F(bal) * r_d * F(periods, ppy)
+            else:
+                ex = F(bal) * r_d * frac(frm, to)
+            capd = D(0)
+            if kind == "capitalize":
+                capd = round_exact(ex, iround) + unpaid
+                unpaid = D(0)
+            row("d", to, bal, D(0), capd, -capd, bal + capd, unpaid, D(0))
+            bal = bal + capd
+            last_actual = to
+            ev.append("deferral-ends")
+        rate = rate_on(ps)
+        if rate != prev_rate:
+            ev.append("rate-change")
+        prev_rate = rate
+        io = j < io_count
+        if j == io_count and io_count:
+            ev.append("interest-only-ends")
+        if recast_pending:
+            ev.append("recast")
+        recast_pending = False
+
+        sched = None
+        if mode == "level":
+            if not io:
+                if level is None or any(e in ev for e in ("interest-only-ends", "deferral-ends", "recast")) or (recalc_on_rate and level_rate is not None and rate != level_rate):
+                    level = rnd_pay(solve(bal + unpaid, j, rate))
+                    level_rate = rate
+                    if required is None:
+                        required = level
+                sched = override if override > level else level
+        elif mode == "steps":
+            if j == 0:
+                pay_now = rnd_pay(solve(bal, 0, rate))
+                required = pay_now
+            for s_ in steps:
+                if s_["fromPayment"] == j + 1:
+                    pay_now = D(s_["amount"]).quantize(CENT, ROUND_HALF_UP)
+            sched = pay_now
+        else:
+            def full():
+                return rnd_pay(solve(bal, j, rate))
+            if j == 0:
+                required = full()
+                pay_now = D(na["startPayment"]).quantize(CENT, ROUND_HALF_UP)
+            elif bal > bal0 * D(na.get("balanceCapPercent", "110")) / 100:
+                pay_now = full()
+            elif j % na.get("recastEveryMonths", 60) == 0:
+                pay_now = full()
+            elif j % 12 == 0:
+                raised = (pay_now * (1 + D(na.get("paymentIncreaseCapPercent", "7.5")) / 100)).quantize(CENT, ROUND_HALF_UP)
+                pay_now = min(full(), raised)
+            sched = pay_now
+
+        acc_start = last_actual if daily else ps
+        pay_date = actual.get(j, dt) if daily else dt
+        opening_p = bal
+        accrued = F(0)
+        acc_from = acc_start
+        held = D(0)
+        while xi < len(extras):
+            xdate, xamt = extras[xi]
+            in_period = xdate < dt if rule == "held-until-next" else xdate <= dt
+            if not in_period:
+                break
+            xi += 1
+            if not (rule == "principal-on-date" and ps < xdate < dt):
+                held += xamt
+                continue
+            if date_based:
+                accrued += accrue(bal, acc_from, xdate)
+                acc_from = xdate
+            if xamt >= bal:
+                if date_based:
+                    i_to_date = round_exact(accrued, iround) + unpaid
+                else:
+                    i_to_date = round_exact(F(opening_p) * rate * fracs[j] * F((xdate - ps).days, max(1, (dt - ps).days)), iround)
+                row("x", xdate, bal, bal + i_to_date, i_to_date, bal, D(0), D(0), D(0))
+                bal = D(0)
+                unpaid = D(0)
+                finished = True
+                break
+            row("x", xdate, bal, xamt, D(0), xamt, bal - xamt, unpaid, D(0))
+            bal -= xamt
+        if finished:
+            break
+        if date_based:
+            exact_i = accrued + accrue(bal, acc_from, pay_date)
+        else:
+            exact_i = F(opening_p) * rate * fracs[j]
+        owed = round_exact(exact_i, iround) + (unpaid if daily else D(0))
+        if io:
+            sched = owed
+        last = j == n - 1 or bal + owed <= sched
+        paid = bal + owed if last else sched
+        interest = owed
+        if daily:
+            interest = min(paid, owed)
+            unpaid = owed - interest
+        prin = paid - interest
+        after = bal - prin
+        extra = D(0) if last else min(held, max(after, D(0)))
+        end = after - extra
+        lump = fee = D(0)
+        while ri < len(recasts) and recasts[ri][0] <= dt:
+            lump += recasts[ri][1]
+            fee += recasts[ri][2]
+            ri += 1
+        lump_applied = D(0) if last else min(lump, max(end, D(0)))
+        if lump_applied > 0:
+            end -= lump_applied
+            if end > 0:
+                recast_pending = True
+        else:
+            fee = D(0)
+        row(j + 1, pay_date, bal, paid + extra + lump_applied + fee, interest, prin + extra + lump_applied, end, unpaid, fee)
+        bal = end
+        if daily:
+            last_actual = pay_date
+        if last or bal == 0:
+            break
+    req = required if required is not None else D(0)
+    regular = override if mode == "level" and override > req else req
+    return {"regularPayment": str(regular), "requiredPayment": str(req), "capitalizedInterest": str(cap), "rows": rows}
+
+
 CASES = [
     {"id": "mortgage-200k-6pct-30y", "loanAmount": "200000", "annualRatePercent": "6", "termMonths": 360, "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01"},
     {"id": "mortgage-100k-5pct-30y", "loanAmount": "100000", "annualRatePercent": "5", "termMonths": 360, "startDate": "2026-03-15", "firstPaymentDate": "2026-04-15"},
@@ -294,6 +611,41 @@ CASES = [
     {"id": "huge-extra-capped", "loanAmount": "10000", "annualRatePercent": "5", "termMonths": 36, "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01", "oneTimeExtras": [{"date": "2026-03-01", "amount": "999999"}]},
     {"id": "jumbo-40y", "loanAmount": "2500000", "annualRatePercent": "7.125", "termMonths": 480, "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01"},
 ]
+
+PHASE3 = {"startDate": "2026-01-01", "firstPaymentDate": "2026-02-01"}
+CASES += [dict(PHASE3, **c) for c in [
+    {"id": "p3-variable-recalc", "loanAmount": "200000", "annualRatePercent": "6", "termMonths": 360, "rateChanges": [{"date": "2028-01-01", "ratePercent": "7.5"}, {"date": "2031-01-01", "ratePercent": "5.25"}]},
+    {"id": "p3-variable-keep-payment-up", "loanAmount": "200000", "annualRatePercent": "6", "termMonths": 360, "rateChangePayment": "keep", "rateChanges": [{"date": "2028-01-01", "ratePercent": "7"}]},
+    {"id": "p3-variable-keep-payment-down", "loanAmount": "200000", "annualRatePercent": "6", "termMonths": 360, "rateChangePayment": "keep", "rateChanges": [{"date": "2028-01-01", "ratePercent": "4.5"}]},
+    {"id": "p3-variable-mid-period-actual", "loanAmount": "50000", "annualRatePercent": "8", "termMonths": 60, "accrualMethod": "actual-days", "rateChanges": [{"date": "2027-03-17", "ratePercent": "9.25"}, {"date": "2028-08-09", "ratePercent": "6.1"}]},
+    {"id": "p3-variable-30-360-quarterly", "loanAmount": "120000", "annualRatePercent": "6.5", "termMonths": 120, "frequency": "quarterly", "accrualMethod": "monthly-30-360", "firstPaymentDate": "2026-04-01", "rateChanges": [{"date": "2028-02-15", "ratePercent": "7.75"}]},
+    {"id": "p3-rate-to-zero", "loanAmount": "10000", "annualRatePercent": "5", "termMonths": 24, "rateChanges": [{"date": "2026-07-01", "ratePercent": "0"}]},
+    {"id": "p3-arm-5-1", "loanAmount": "400000", "annualRatePercent": "5.5", "termMonths": 360, "arm": {"initialFixedMonths": 60, "adjustEveryMonths": 12, "indexPercent": "4.1", "marginPercent": "2.75", "initialCapPercent": "2", "periodicCapPercent": "1", "lifetimeCapPercent": "5", "indexChanges": [{"date": "2033-01-01", "indexPercent": "6.4"}, {"date": "2036-06-01", "indexPercent": "1.2"}]}},
+    {"id": "p3-arm-7-6-floor", "loanAmount": "350000", "annualRatePercent": "6.25", "termMonths": 360, "arm": {"initialFixedMonths": 84, "adjustEveryMonths": 6, "indexPercent": "0.4", "marginPercent": "3", "initialCapPercent": "5", "periodicCapPercent": "1", "lifetimeCapPercent": "5", "floorPercent": "3.5", "roundingStepPercent": "0.125"}},
+    {"id": "p3-arm-no-rounding", "loanAmount": "250000", "annualRatePercent": "4.875", "termMonths": 360, "arm": {"initialFixedMonths": 36, "adjustEveryMonths": 12, "indexPercent": "3.337", "marginPercent": "2.25", "initialCapPercent": "2", "periodicCapPercent": "2", "lifetimeCapPercent": "6", "roundingStepPercent": "0"}},
+    {"id": "p3-interest-only-10y", "loanAmount": "500000", "annualRatePercent": "6.5", "termMonths": 360, "interestOnlyMonths": 120},
+    {"id": "p3-interest-only-actual-days", "loanAmount": "80000", "annualRatePercent": "7.2", "termMonths": 120, "interestOnlyMonths": 24, "accrualMethod": "actual-days", "dayCount": "actual/365", "startDate": "2026-01-15", "firstPaymentDate": "2026-03-01"},
+    {"id": "p3-balloon-30-due-7", "loanAmount": "600000", "annualRatePercent": "7", "termMonths": 84, "amortizationMonths": 360},
+    {"id": "p3-balloon-io-commercial", "loanAmount": "1500000", "annualRatePercent": "7.4", "termMonths": 60, "amortizationMonths": 300, "interestOnlyMonths": 24},
+    {"id": "p3-deferral-capitalize", "loanAmount": "30000", "annualRatePercent": "5.5", "termMonths": 120, "deferrals": [{"startDate": "2028-03-01", "months": 6}]},
+    {"id": "p3-deferral-waive-actual", "loanAmount": "30000", "annualRatePercent": "5.5", "termMonths": 120, "accrualMethod": "actual-days", "deferrals": [{"startDate": "2028-03-01", "months": 6, "interest": "waive"}, {"startDate": "2030-11-20", "months": 3}]},
+    {"id": "p3-deferral-weekly", "loanAmount": "12000", "annualRatePercent": "9", "termMonths": 36, "frequency": "weekly", "firstPaymentDate": "2026-01-08", "deferrals": [{"startDate": "2026-09-01", "months": 2}]},
+    {"id": "p3-grace-and-deferral-30-360", "loanAmount": "27000", "annualRatePercent": "6.8", "termMonths": 120, "gracePeriodMonths": 6, "accrualMethod": "monthly-30-360", "firstPaymentDate": "2026-08-01", "deferrals": [{"startDate": "2029-01-15", "months": 12}]},
+    {"id": "p3-negam-balance-cap", "loanAmount": "300000", "annualRatePercent": "7", "termMonths": 360, "negativeAmortization": {"startPayment": "1000", "paymentIncreaseCapPercent": "7.5", "balanceCapPercent": "110", "recastEveryMonths": 60}},
+    {"id": "p3-negam-recast-60", "loanAmount": "200000", "annualRatePercent": "4", "termMonths": 360, "negativeAmortization": {"startPayment": "600", "paymentIncreaseCapPercent": "7.5", "balanceCapPercent": "125", "recastEveryMonths": 60}},
+    {"id": "p3-negam-with-rate-changes", "loanAmount": "250000", "annualRatePercent": "3", "termMonths": 360, "negativeAmortization": {"startPayment": "900", "balanceCapPercent": "115"}, "rateChanges": [{"date": "2027-01-01", "ratePercent": "5.5"}, {"date": "2029-01-01", "ratePercent": "6.75"}]},
+    {"id": "p3-graduated-steps", "loanAmount": "250000", "annualRatePercent": "6.5", "termMonths": 360, "paymentSteps": [{"fromPayment": 1, "amount": "1200"}, {"fromPayment": 13, "amount": "1300"}, {"fromPayment": 25, "amount": "1400"}, {"fromPayment": 37, "amount": "1500"}, {"fromPayment": 49, "amount": "1650"}]},
+    {"id": "p3-steps-short-balloon", "loanAmount": "20000", "annualRatePercent": "8", "termMonths": 36, "paymentSteps": [{"fromPayment": 1, "amount": "400"}]},
+    {"id": "p3-recast-lump", "loanAmount": "300000", "annualRatePercent": "6", "termMonths": 360, "recasts": [{"date": "2031-01-01", "amount": "50000", "fee": "250"}]},
+    {"id": "p3-two-recasts-extras", "loanAmount": "300000", "annualRatePercent": "6", "termMonths": 360, "recasts": [{"date": "2028-05-10", "amount": "20000"}, {"date": "2033-01-01", "amount": "30000", "fee": "500"}], "recurringExtras": [{"amount": "100", "frequency": "per-payment", "startDate": "2026-02-01"}]},
+    {"id": "p3-daily-simple-on-time", "loanAmount": "25000", "annualRatePercent": "7.9", "termMonths": 60, "accrualMethod": "daily-simple"},
+    {"id": "p3-daily-simple-late-early", "loanAmount": "25000", "annualRatePercent": "7.9", "termMonths": 60, "accrualMethod": "daily-simple", "paymentDateChanges": [{"paymentNumber": 3, "date": "2026-04-20"}, {"paymentNumber": 4, "date": "2026-04-28"}, {"paymentNumber": 10, "date": "2026-11-11"}, {"paymentNumber": 60, "date": "2031-01-10"}]},
+    {"id": "p3-daily-simple-unpaid", "loanAmount": "25000", "annualRatePercent": "7.9", "termMonths": 60, "accrualMethod": "daily-simple", "paymentSteps": [{"fromPayment": 1, "amount": "50"}, {"fromPayment": 7, "amount": "650"}]},
+    {"id": "p3-daily-simple-360-deferral", "loanAmount": "40000", "annualRatePercent": "6.25", "termMonths": 84, "accrualMethod": "daily-simple", "dayCount": "actual/360", "deferrals": [{"startDate": "2027-06-01", "months": 4}]},
+    {"id": "p3-daily-simple-io", "loanAmount": "150000", "annualRatePercent": "8.5", "termMonths": 120, "accrualMethod": "daily-simple", "dayCount": "actual/actual", "interestOnlyMonths": 12},
+    {"id": "p3-rate-change-and-on-date-extras", "loanAmount": "90000", "annualRatePercent": "6", "termMonths": 120, "accrualMethod": "actual-days", "extraApplication": "principal-on-date", "rateChanges": [{"date": "2027-05-20", "ratePercent": "7.1"}], "oneTimeExtras": [{"date": "2027-05-10", "amount": "5000"}, {"date": "2027-05-25", "amount": "3000"}]},
+    {"id": "p3-io-arm-10-1", "loanAmount": "800000", "annualRatePercent": "6", "termMonths": 360, "interestOnlyMonths": 120, "arm": {"initialFixedMonths": 120, "adjustEveryMonths": 12, "indexPercent": "4.5", "marginPercent": "2.75"}},
+]]
 
 if __name__ == "__main__":
     print(json.dumps([{"input": c, "expected": run(c)} for c in CASES], indent=1))

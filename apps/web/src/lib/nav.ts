@@ -14,7 +14,7 @@ export const PRIMARY_NAV: NavItem[] = [
   { label: 'Loan Comparison', href: '/loan-comparison/', comingInPhase: 4 },
   { label: 'Refinance Calculator', href: '/refinance-calculator/', comingInPhase: 4 },
   { label: 'Mortgage Calculator', href: '/mortgage-calculator/', comingInPhase: 4 },
-  { label: 'Advanced Calculators', href: '/calculators/', comingInPhase: 3 },
+  { label: 'Advanced Calculators', href: '/calculators/' },
   { label: 'Education Center', href: '/learn/', comingInPhase: 5 },
 ];
 

@@ -20,7 +20,14 @@ export function localToday(): string {
  * pages with the query string keeps the same loan, and a calculation can be bookmarked or shared
  * with no account and no server. Everything is calculated in the browser.
  */
-export function useLoanWorkspace(withPrepayments: boolean) {
+export function useLoanWorkspace(
+  withPrepayments: boolean,
+  preset?: (firstPaymentDate: string) => Partial<FormState>,
+) {
+  const example = () => {
+    const base = { ...DEFAULT_FORM, ...todayDefaults(localToday()) };
+    return preset ? { ...base, ...preset(base.firstPaymentDate) } : base;
+  };
   const [form, setForm] = useState<FormState>(DEFAULT_FORM);
   const [search, setSearch] = useState('');
   const ready = useRef(false);
@@ -29,9 +36,9 @@ export function useLoanWorkspace(withPrepayments: boolean) {
   useEffect(() => {
     const fromUrl = searchToForm(window.location.search);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of browser-only state after hydration
-    setForm(fromUrl ?? { ...DEFAULT_FORM, ...todayDefaults(localToday()) });
+    setForm(fromUrl ?? example());
     ready.current = true;
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- runs once on load
 
   // Keep the URL in step with the form (no history entries, no network).
   useEffect(() => {
@@ -52,6 +59,6 @@ export function useLoanWorkspace(withPrepayments: boolean) {
     search,
     scenario,
     update: (patch: Partial<FormState>) => setForm((f) => ({ ...f, ...patch })),
-    reset: () => setForm({ ...DEFAULT_FORM, ...todayDefaults(localToday()) }),
+    reset: () => setForm(example()),
   };
 }
