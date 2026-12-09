@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { LoanCalculator } from '@/components/calculator/LoanCalculator';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/mortgage-calculator/',
   title: 'Mortgage Calculator with Taxes, Insurance and PMI',
   description:
     'Mortgage calculator with property tax, homeowners insurance, PMI and HOA: total monthly housing cost, PMI end date and amortization. Free, no registration.',
-};
+});
 
 export default function MortgageCalculatorPage() {
   return (

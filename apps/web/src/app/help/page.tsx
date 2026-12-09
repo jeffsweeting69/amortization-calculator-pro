@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import Link from 'next/link';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/help/',
   title: 'Help & Tutorials',
   description:
     'How to use the calculators, share and save scenarios, track payments, export reports and keep a backup.',
-};
+});
 
 const a = 'font-medium text-primary underline-offset-2 hover:underline';
 

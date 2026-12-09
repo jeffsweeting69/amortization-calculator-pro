@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { LoanCalculator } from '@/components/calculator/LoanCalculator';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/what-if/',
   title: 'What-If Loan Scenarios',
   description:
     'Compare what-if scenarios for your loan: extra payments, lump sums, refinancing, shorter terms and biweekly payments. Free, no registration.',
-};
+});
 
 export default function WhatIfPage() {
   return (

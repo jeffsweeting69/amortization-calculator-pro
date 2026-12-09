@@ -1,19 +1,20 @@
 import { LoanCalculator } from '@/components/calculator/LoanCalculator';
+import { LandingPage } from '@/components/seo/Landing';
+import { LANDINGS } from '@/lib/seo';
+import { pageMetadata } from '@/lib/site';
+
+const landing = LANDINGS.home!;
+
+export const metadata = {
+  ...pageMetadata(landing),
+  // The home page keeps the full title without the site-name suffix.
+  title: { absolute: `${landing.title} | Amortization Calculator Pro` },
+};
 
 export default function HomePage() {
   return (
-    <>
-      <div className="mb-6 max-w-3xl">
-        <h1 className="text-2xl font-bold text-ink sm:text-3xl">
-          Free loan and amortization calculator
-        </h1>
-        <p className="mt-2 text-muted">
-          Payment, full schedule, total interest, payoff date and APR for mortgages, auto, personal,
-          student and business loans. No sign-up, no email, nothing locked. Change any number and
-          everything updates instantly.
-        </p>
-      </div>
+    <LandingPage landing={landing}>
       <LoanCalculator />
-    </>
+    </LandingPage>
   );
 }

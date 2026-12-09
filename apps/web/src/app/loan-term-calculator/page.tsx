@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { LoanTermCalculator } from '@/components/tools/Planners';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/loan-term-calculator/',
   title: 'Loan Term Calculator',
   description:
     'How many months a given payment takes to repay a loan, with the total interest and full schedule. Free, no registration.',
-};
+});
 
 export default function LoanTermCalculatorPage() {
   return (

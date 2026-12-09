@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { LoanCalculator } from '@/components/calculator/LoanCalculator';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/interest-only-calculator/',
   title: 'Interest-Only Loan Calculator',
   description:
     'Interest-only loan calculator: payment during and after the interest-only period, payment jump, and total interest compared with a standard loan. Free, no registration.',
-};
+});
 
 export default function InterestOnlyCalculatorPage() {
   return (

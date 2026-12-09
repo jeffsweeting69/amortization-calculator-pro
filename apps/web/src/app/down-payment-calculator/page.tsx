@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { LoanCalculator } from '@/components/calculator/LoanCalculator';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/down-payment-calculator/',
   title: 'Down Payment Calculator',
   description:
     'Compare down payments of 3.5% to 25%: cash needed, monthly housing cost, PMI and total interest. Free, no registration.',
-};
+});
 
 export default function DownPaymentCalculatorPage() {
   return (

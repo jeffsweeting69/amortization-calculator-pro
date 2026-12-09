@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { LoanCalculator } from '@/components/calculator/LoanCalculator';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/target-payoff-calculator/',
   title: 'Target Payoff Date Calculator',
   description:
     'Find the extra payment needed to pay off a loan by a target date, and the interest it saves. Free, no registration.',
-};
+});
 
 export default function TargetPayoffCalculatorPage() {
   return (

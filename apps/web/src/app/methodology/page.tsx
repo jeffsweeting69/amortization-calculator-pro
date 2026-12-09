@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/methodology/',
   title: 'How we calculate',
   description:
     'The interest methods, day counts, rounding rules, APR method and accuracy checks behind every result.',
-};
+});
 
 const h2 = 'mt-8 text-xl font-semibold';
 const p = 'mt-2 leading-relaxed';

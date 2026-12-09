@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/site';
 import { LoanCalculator } from '@/components/calculator/LoanCalculator';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: '/negative-amortization-calculator/',
   title: 'Negative Amortization Calculator',
   description:
     'Negative amortization calculator: balance growth, payment increase caps, balance cap and recast resets. Free, no registration.',
-};
+});
 
 export default function NegativeAmortizationCalculatorPage() {
   return (
