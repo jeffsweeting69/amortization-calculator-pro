@@ -11,7 +11,8 @@ interface GoldenCase {
   expected: {
     regularPayment: string;
     capitalizedInterest: string;
-    rows: [number, string, string, string, string, string, string][];
+    requiredPayment: string;
+    rows: [number | 'x', string, string, string, string, string, string][];
   };
 }
 
@@ -26,12 +27,13 @@ describe('golden reference schedules', () => {
       const { result } = outcome;
       expect(result.valid, JSON.stringify(result.invariants.filter((c) => !c.passed))).toBe(true);
       expect(result.summary.regularPayment).toBe(fix(expected.regularPayment));
+      expect(result.summary.requiredPayment).toBe(fix(expected.requiredPayment));
       expect(result.summary.capitalizedInterest).toBe(fix(expected.capitalizedInterest));
       expect(result.schedule).toHaveLength(expected.rows.length);
       expected.rows.forEach(([num, date, begin, pay, interest, principal, end], i) => {
         const row = result.schedule[i]!;
         expect({
-          num: row.number,
+          num: row.kind === 'extra' ? 'x' : row.paymentNumber,
           date: row.date,
           begin: row.beginningBalance,
           pay: row.totalPayment,

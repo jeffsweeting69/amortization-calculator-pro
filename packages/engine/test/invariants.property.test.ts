@@ -21,6 +21,20 @@ const loanArb = fc
     graceMonths: fc.oneof(fc.constant(0), fc.integer({ min: 1, max: 12 })),
     balloonPct: fc.oneof(fc.constant(0), fc.integer({ min: 1, max: 80 })),
     financedFeeCents: fc.integer({ min: 0, max: 500_000 }),
+    extraApplication: fc.constantFrom('with-scheduled-payment', 'principal-on-date', 'held-until-next'),
+    recurring: fc.array(
+      fc.record({
+        cents: fc.integer({ min: 1, max: 500_000 }),
+        frequency: fc.constantFrom('per-payment', 'weekly', 'biweekly', 'semimonthly', 'monthly', 'quarterly', 'annual'),
+        startOffset: fc.integer({ min: -30, max: 2000 }),
+        increaseKind: fc.constantFrom('none', 'amount', 'percent'),
+        increase: fc.integer({ min: 0, max: 20 }),
+      }),
+      { maxLength: 2 },
+    ),
+    lumps: fc.array(fc.record({ cents: fc.integer({ min: 1, max: 50_000_000 }), offset: fc.integer({ min: 0, max: 5000 }) }), {
+      maxLength: 3,
+    }),
   })
   .map((x) => {
     const startDate = addDays('2020-01-01', x.startOffset);
@@ -47,6 +61,15 @@ const loanArb = fc
       gracePeriodMonths: x.graceMonths,
       balloonAmount: principal.times(x.balloonPct).div(100).toDecimalPlaces(2).toFixed(2),
       financedFees: d(x.financedFeeCents).div(100).toFixed(2),
+      extraApplication: x.extraApplication,
+      recurringExtras: x.recurring.map((r) => ({
+        amount: d(r.cents).div(100).toFixed(2),
+        frequency: r.frequency,
+        startDate: addDays(startDate, Math.max(0, r.startOffset)),
+        increaseKind: r.increaseKind,
+        increaseValue: String(r.increase),
+      })),
+      oneTimeExtras: x.lumps.map((l) => ({ date: addDays(startDate, l.offset), amount: d(l.cents).div(100).toFixed(2) })),
     };
   });
 

@@ -93,6 +93,53 @@ def round_exact(x: F, mode) -> D:
     return q.quantize(CENT, mode)
 
 
+def years_between(start: date, d: date) -> int:
+    y = 0
+    while add_months(start, 12 * (y + 1), start.day) <= d:
+        y += 1
+    return y
+
+
+def expand_extras(case, due_dates):
+    """Dated extra principal payments, sorted by date (stable)."""
+    horizon = due_dates[-1]
+    out = []
+    for x in case.get("recurringExtras", []):
+        base = D(x["amount"])
+        if base <= 0:
+            continue
+        start = date.fromisoformat(x["startDate"])
+        end = min(date.fromisoformat(x["endDate"]), horizon) if x.get("endDate") else horizon
+        freq = x.get("frequency", "per-payment")
+        if freq == "per-payment":
+            ds = [dd for dd in due_dates if start <= dd <= end]
+        else:
+            ds = []
+            k = 0
+            while True:
+                dd = schedule_dates(start, k + 1, freq)[k]
+                if dd > end:
+                    break
+                ds.append(dd)
+                k += 1
+        kind = x.get("increaseKind", "none")
+        inc = D(x.get("increaseValue", "0"))
+        for dd in ds:
+            years = 0 if kind == "none" else years_between(start, dd)
+            amt = base
+            if kind == "amount":
+                amt = base + inc * years
+            elif kind == "percent":
+                amt = (base * (1 + inc / 100) ** years).quantize(CENT, ROUND_HALF_UP)
+            out.append((dd, amt.quantize(CENT, ROUND_HALF_UP)))
+    for x in case.get("oneTimeExtras", []):
+        amt = D(x["amount"]).quantize(CENT, ROUND_HALF_UP)
+        dd = date.fromisoformat(x["date"])
+        if amt > 0 and dd <= horizon:
+            out.append((dd, amt))
+    return sorted(out, key=lambda e: e[0])  # Python's sort is stable
+
+
 def run(case):
     rate = D(case["annualRatePercent"]) / 100
     freq = case.get("frequency", "monthly")
@@ -143,20 +190,66 @@ def run(case):
             growth *= 1 + rate * D(f.numerator) / D(f.denominator)
             pv_unit += 1 / growth
         exact = (bal0 - balloon / growth) / pv_unit
-    payment = exact.quantize(CENT, ROUND_UP if case.get("paymentRounding") == "up" else ROUND_HALF_UP)
+    required = exact.quantize(CENT, ROUND_UP if case.get("paymentRounding") == "up" else ROUND_HALF_UP)
+    override = D(case.get("paymentOverride", "0") or "0")
+    payment = override if override > required else required
+
+    extras = expand_extras(case, dates)
+    rule = case.get("extraApplication", "with-scheduled-payment")
+    date_based = method == "actual-days"
 
     rows = []
     bal = bal0
+    xi = 0
+    finished = False
     for i, dt in enumerate(dates):
-        interest = interest_on(bal, fracs[i])
+        prev = amort_start if i == 0 else dates[i - 1]
+        opening = bal
+        accrued = F(0)
+        acc_from = prev
+        held = D(0)
+        while xi < len(extras):
+            xdate, xamt = extras[xi]
+            in_period = xdate < dt if rule == "held-until-next" else xdate <= dt
+            if not in_period:
+                break
+            xi += 1
+            if not (rule == "principal-on-date" and prev < xdate < dt):
+                held += xamt
+                continue
+            if date_based:
+                accrued += F(bal) * rate_q * frac(acc_from, xdate)
+                acc_from = xdate
+            if xamt >= bal:
+                if date_based:
+                    i_to_date = round_exact(accrued, iround)
+                else:
+                    i_to_date = round_exact(
+                        F(opening) * rate_q * frac(prev, dt) * F((xdate - prev).days, max(1, (dt - prev).days)), iround
+                    )
+                rows.append(["x", iso(xdate), str(bal), str(bal + i_to_date), str(i_to_date), str(bal), "0"])
+                bal = D(0)
+                finished = True
+                break
+            rows.append(["x", iso(xdate), str(bal), str(xamt), "0", str(xamt), str(bal - xamt)])
+            bal -= xamt
+        if finished:
+            break
+        if date_based:
+            exact_i = accrued + F(bal) * rate_q * frac(acc_from, dt)
+        else:
+            exact_i = F(opening) * rate_q * frac(prev, dt)
+        interest = round_exact(exact_i, iround)
         last = i == n - 1 or bal + interest <= payment
         pay = bal + interest if last else payment
         prin = pay - interest
-        rows.append([i + 1, iso(dt), str(bal), str(pay), str(interest), str(prin), str(bal - prin)])
-        bal -= prin
-        if last:
+        after = bal - prin
+        extra = D(0) if last else min(held, max(after, D(0)))
+        rows.append([i + 1, iso(dt), str(bal), str(pay + extra), str(interest), str(prin + extra), str(after - extra)])
+        bal = after - extra
+        if last or bal == 0:
             break
-    return {"regularPayment": str(payment), "capitalizedInterest": str(cap), "rows": rows}
+    return {"regularPayment": str(payment), "requiredPayment": str(required), "capitalizedInterest": str(cap), "rows": rows}
 
 
 CASES = [
@@ -185,6 +278,20 @@ CASES = [
     {"id": "half-even-interest", "loanAmount": "123456.78", "annualRatePercent": "4.125", "termMonths": 180, "interestRounding": "half-even", "startDate": "2026-01-31", "firstPaymentDate": "2026-02-28"},
     {"id": "end-of-month-schedule", "loanAmount": "40000", "annualRatePercent": "5", "termMonths": 24, "accrualMethod": "actual-days", "dayCount": "actual/365", "startDate": "2026-01-01", "firstPaymentDate": "2026-01-31"},
     {"id": "tiny-loan-1-payment", "loanAmount": "500", "annualRatePercent": "12", "termMonths": 1, "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01"},
+    {"id": "extra-100-monthly-with-payment", "loanAmount": "200000", "annualRatePercent": "6", "termMonths": 360, "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01", "recurringExtras": [{"amount": "100", "frequency": "per-payment", "startDate": "2026-02-01"}]},
+    {"id": "extra-100-monthly-held", "loanAmount": "200000", "annualRatePercent": "6", "termMonths": 360, "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01", "extraApplication": "held-until-next", "recurringExtras": [{"amount": "100", "frequency": "per-payment", "startDate": "2026-02-01"}]},
+    {"id": "lump-5000-month-24", "loanAmount": "200000", "annualRatePercent": "6", "termMonths": 360, "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01", "oneTimeExtras": [{"date": "2028-01-01", "amount": "5000"}]},
+    {"id": "multiple-lumps-and-annual", "loanAmount": "150000", "annualRatePercent": "5.5", "termMonths": 180, "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01", "oneTimeExtras": [{"date": "2026-06-15", "amount": "2500"}, {"date": "2027-12-20", "amount": "10000"}], "recurringExtras": [{"amount": "1200", "frequency": "annual", "startDate": "2026-12-01"}]},
+    {"id": "on-date-standard", "loanAmount": "100000", "annualRatePercent": "7", "termMonths": 120, "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01", "extraApplication": "principal-on-date", "oneTimeExtras": [{"date": "2026-04-17", "amount": "8000"}, {"date": "2027-03-01", "amount": "3000"}]},
+    {"id": "on-date-actual-days", "loanAmount": "30000", "annualRatePercent": "8.5", "termMonths": 60, "accrualMethod": "actual-days", "dayCount": "actual/365", "startDate": "2026-01-10", "firstPaymentDate": "2026-02-10", "extraApplication": "principal-on-date", "recurringExtras": [{"amount": "75", "frequency": "biweekly", "startDate": "2026-01-23"}]},
+    {"id": "on-date-payoff-between-dates", "loanAmount": "20000", "annualRatePercent": "9", "termMonths": 48, "accrualMethod": "actual-days", "dayCount": "actual/365", "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01", "extraApplication": "principal-on-date", "oneTimeExtras": [{"date": "2027-05-19", "amount": "50000"}]},
+    {"id": "on-date-payoff-standard", "loanAmount": "20000", "annualRatePercent": "9", "termMonths": 48, "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01", "extraApplication": "principal-on-date", "oneTimeExtras": [{"date": "2027-05-19", "amount": "50000"}]},
+    {"id": "increasing-by-amount", "loanAmount": "250000", "annualRatePercent": "6.75", "termMonths": 360, "startDate": "2026-03-01", "firstPaymentDate": "2026-04-01", "recurringExtras": [{"amount": "50", "frequency": "monthly", "startDate": "2026-04-01", "increaseKind": "amount", "increaseValue": "25"}]},
+    {"id": "increasing-by-percent-weekly", "loanAmount": "40000", "annualRatePercent": "7.9", "termMonths": 72, "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01", "recurringExtras": [{"amount": "20", "frequency": "weekly", "startDate": "2026-01-05", "endDate": "2029-12-31", "increaseKind": "percent", "increaseValue": "3"}]},
+    {"id": "twice-monthly-extra", "loanAmount": "300000", "annualRatePercent": "6.25", "termMonths": 360, "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01", "recurringExtras": [{"amount": "60", "frequency": "semimonthly", "startDate": "2026-01-15"}]},
+    {"id": "accelerated-biweekly", "loanAmount": "200000", "annualRatePercent": "6", "termMonths": 360, "frequency": "biweekly", "paymentOverride": "599.55", "startDate": "2026-01-02", "firstPaymentDate": "2026-01-16"},
+    {"id": "accelerated-weekly-actual", "loanAmount": "200000", "annualRatePercent": "6", "termMonths": 360, "frequency": "weekly", "accrualMethod": "actual-days", "paymentOverride": "299.78", "startDate": "2026-01-02", "firstPaymentDate": "2026-01-09"},
+    {"id": "huge-extra-capped", "loanAmount": "10000", "annualRatePercent": "5", "termMonths": 36, "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01", "oneTimeExtras": [{"date": "2026-03-01", "amount": "999999"}]},
     {"id": "jumbo-40y", "loanAmount": "2500000", "annualRatePercent": "7.125", "termMonths": 480, "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01"},
 ]
 

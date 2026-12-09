@@ -5,7 +5,11 @@ import type { AccrualMethod, LoanInput } from './validation';
 
 /** One row of the amortization schedule. Money values are fixed two-decimal strings. */
 export interface ScheduleRow {
+  /** Row index, 1-based. */
   number: number;
+  /** Scheduled payment number, or null for an extra payment made on its own date. */
+  paymentNumber: number | null;
+  kind: 'scheduled' | 'extra';
   date: IsoDate;
   beginningBalance: string;
   scheduledPayment: string;
@@ -40,12 +44,18 @@ export interface LoanSummary {
   capitalizedInterest: string;
   /** Balance on the note: principal borrowed plus financed fees. */
   openingBalance: string;
+  /** The scheduled payment used: the required payment, or the larger amount the borrower chose. */
   regularPayment: string;
+  /** The payment that repays the loan over its full term. */
+  requiredPayment: string;
+  /** Scheduled payments actually made (extra-only payments are not counted). */
   numberOfPayments: number;
   scheduledNumberOfPayments: number;
   firstPayment: PaymentBreakdown;
   finalPayment: PaymentBreakdown;
   balloonAmount: string;
+  /** Extra principal paid beyond the scheduled payments. */
+  totalExtraPayments: string;
   payoffDate: IsoDate;
   totalPrincipal: string;
   totalInterest: string;
@@ -87,11 +97,31 @@ export interface InvariantCheck {
   detail?: string;
 }
 
+/** Original loan versus the same loan with a change (extra payments, a new frequency...). */
+export interface LoanComparison {
+  originalPayoffDate: IsoDate;
+  newPayoffDate: IsoDate;
+  originalTotalInterest: string;
+  newTotalInterest: string;
+  interestSaved: string;
+  originalNumberOfPayments: number;
+  newNumberOfPayments: number;
+  paymentsEliminated: number;
+  /** Time between the two payoff dates. Negative values mean the new loan runs longer. */
+  timeSaved: { months: number; days: number };
+  originalLoanCost: string;
+  newLoanCost: string;
+  costSaved: string;
+  totalExtraPayments: string;
+}
+
 export interface LoanResult {
   input: LoanInput;
   summary: LoanSummary;
   schedule: ScheduleRow[];
   methodology: Methodology;
+  /** Present when the loan has extra payments: the same loan without them, compared. */
+  extraPaymentComparison?: LoanComparison;
   invariants: InvariantCheck[];
   /** True when every invariant passed. Results that fail must not be shown as numbers. */
   valid: boolean;

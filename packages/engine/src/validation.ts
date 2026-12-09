@@ -41,6 +41,29 @@ export type AccrualMethod = (typeof ACCRUAL_METHODS)[number];
 
 const frequencyKeys = Object.keys(FREQUENCIES) as [Frequency, ...Frequency[]];
 
+/** How extra principal is applied (spec section 8). */
+export const EXTRA_APPLICATIONS = ['with-scheduled-payment', 'principal-on-date', 'held-until-next'] as const;
+export type ExtraApplication = (typeof EXTRA_APPLICATIONS)[number];
+
+/** How often a recurring extra payment is made. 'per-payment' adds it to every scheduled payment. */
+export const EXTRA_FREQUENCIES = ['per-payment', ...frequencyKeys] as const;
+export type ExtraFrequency = (typeof EXTRA_FREQUENCIES)[number];
+
+const recurringExtraSchema = z.object({
+  amount: amount('Extra payment'),
+  frequency: z.enum(EXTRA_FREQUENCIES).default('per-payment'),
+  startDate: isoDate('Extra payment start date'),
+  endDate: isoDate('Extra payment end date').optional(),
+  /** Raise the extra once a year, by a fixed amount or a percentage. */
+  increaseKind: z.enum(['none', 'amount', 'percent']).default('none'),
+  increaseValue: amount('Yearly increase').default('0'),
+});
+
+const oneTimeExtraSchema = z.object({
+  date: isoDate('Lump sum date'),
+  amount: amount('Lump sum'),
+});
+
 export const loanInputSchema = z
   .object({
     name: z.string().max(80).default(''),
@@ -80,6 +103,11 @@ export const loanInputSchema = z
     interestRounding: z.enum(['half-up', 'half-even', 'up', 'down']).default('half-up'),
     /** How the regular payment is rounded to the cent. */
     paymentRounding: z.enum(['nearest', 'up']).default('nearest'),
+    /** A larger fixed payment the borrower chooses to make instead of the required one. */
+    paymentOverride: amount('Payment amount').optional(),
+    extraApplication: z.enum(EXTRA_APPLICATIONS).default('with-scheduled-payment'),
+    recurringExtras: z.array(recurringExtraSchema).max(10, 'Up to 10 recurring extra payments').default([]),
+    oneTimeExtras: z.array(oneTimeExtraSchema).max(240, 'Up to 240 lump sums').default([]),
   })
   .superRefine((v, ctx) => {
     const issue = (path: string, message: string) =>
@@ -125,6 +153,14 @@ export const loanInputSchema = z
     if (paymentCount(v.termMonths, v.frequency) < 1) {
       issue('termMonths', 'Term is too short for this payment frequency');
     }
+    v.recurringExtras.forEach((x, i) => {
+      if (x.endDate && isValidIso(x.endDate) && isValidIso(x.startDate) && compareIso(x.endDate, x.startDate) < 0) {
+        issue(`recurringExtras.${i}.endDate`, 'End date must be on or after the start date');
+      }
+      if (x.increaseKind === 'percent' && DECIMAL.test(x.increaseValue) && d(x.increaseValue).gt(100)) {
+        issue(`recurringExtras.${i}.increaseValue`, 'Yearly increase must be 100% or less');
+      }
+    });
     if (v.accrualMethod === 'monthly-30-360' && !isMonthBased(v.frequency)) {
       issue(
         'accrualMethod',

@@ -7,11 +7,14 @@ export * from './types';
 export { buildSchedule, accrualFraction, type RawRow, type RawSchedule } from './schedule';
 export { computeApr, unitTime, type AprInput, type AprPayment, type UnitTime } from './apr';
 export { checkInvariants } from './invariants';
+export { expandExtras, hasExtras, type ExtraEvent } from './extras';
 export {
   calculateLoan,
   calculateValidated,
   balanceAfterPayment,
   balanceOnDate,
+  compareResults,
+  withoutVoluntaryPayments,
   ENGINE_VERSION,
   type CalculationOutcome,
 } from './calculate';

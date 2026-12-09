@@ -86,18 +86,26 @@ export function checkInvariants(schedule: RawSchedule, regularPayment: Decimal):
   add(
     'final-payment',
     'The final payment equals the remaining balance plus its interest',
-    last && last.totalPayment.eq(last.beginningBalance.plus(last.interest).plus(last.fees))
+    last &&
+      last.totalPayment.eq(last.beginningBalance.plus(last.interest).plus(last.fees)) &&
+      last.endingBalance.eq(0)
       ? []
       : ['final payment mismatch'],
   );
 
   add(
     'regular-payments',
-    'Every payment before the last equals the regular payment',
+    'Every scheduled payment before the last equals the regular payment',
     rows
       .slice(0, -1)
-      .filter((r) => !r.scheduledPayment.eq(regularPayment))
+      .filter((r) => r.kind === 'scheduled' && !r.scheduledPayment.eq(regularPayment))
       .map((r) => `payment ${r.number}`),
+  );
+
+  add(
+    'no-overpayment',
+    'No payment takes the balance below zero',
+    rows.filter((r) => r.endingBalance.lt(0)).map((r) => `payment ${r.number}`),
   );
 
   add(
@@ -115,7 +123,13 @@ export function checkInvariants(schedule: RawSchedule, regularPayment: Decimal):
       // Applies to level-payment loans that run their full term without a balloon. Each
       // period can add at most two cents of rounding (one from the payment, one from the
       // interest), which then grows with interest to the end of the loan.
-      if (!last || rows.length < 2 || last.includesBalloon || rows.length < schedule.dates.length)
+      if (
+        !last ||
+        rows.length < 2 ||
+        last.includesBalloon ||
+        schedule.extrasApplied ||
+        rows.length < schedule.dates.length
+      )
         return [];
       let bound = ZERO;
       for (const f of schedule.periodFractions) {
