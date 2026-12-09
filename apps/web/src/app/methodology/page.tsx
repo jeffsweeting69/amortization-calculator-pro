@@ -181,7 +181,20 @@ export default function MethodologyPage() {
       <h2 className={h2}>Your privacy</h2>
       <p className={p}>
         There is no account and no server-side calculation. What you type stays on your device. Your
-        loan is stored only in the page address, so you can bookmark or share it yourself.
+        loan is stored only in the page address, so you can bookmark or share it yourself. Saved
+        scenarios and payment trackers are kept in your browser&apos;s own storage on this device
+        and are never uploaded; a backup file you download is the only copy outside the browser.
+      </p>
+
+      <h2 className={h2}>Payment tracker estimates</h2>
+      <p className={p}>
+        The tracker keeps two balances apart. The <strong>estimated</strong> balance starts from the
+        amount borrowed and subtracts the principal of each payment you enter. Where you leave the
+        interest blank, it is estimated with the loan&apos;s own interest method from the previous
+        payment date to this one, and the rest of the payment (after fees) is principal. A{' '}
+        <strong>lender-confirmed</strong> balance is one you copy from a statement. It is shown as
+        entered and compared with the estimate, but never used to calculate it, so a typing mistake
+        on one side cannot hide a difference on the other.
       </p>
     </article>
   );

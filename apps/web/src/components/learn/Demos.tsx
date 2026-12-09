@@ -325,7 +325,7 @@ function Yearly() {
       <LoanInputs form={form} set={set} />
       {result ? (
         <>
-          <div className="mt-4 h-64" aria-hidden>
+          <div className="mt-4 h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
                 <CartesianGrid stroke="#e5e7eb" vertical={false} />
