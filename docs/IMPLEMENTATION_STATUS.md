@@ -197,7 +197,7 @@ paying the first payment 19 days late on a $500,000 daily-interest loan costs $1
 
 Phase 4, Financial analysis, after approval.
 
-## Phase 4: Financial analysis (complete, awaiting approval)
+## Phase 4: Financial analysis (complete, approved)
 
 ### Completed features
 
@@ -275,3 +275,84 @@ against $2,679.58 with snowball and 56 months with minimums only.
 ### Recommended next phase
 
 Phase 5, Tracking and education, after approval.
+
+## Phase 5: Tracking and education (complete, awaiting approval)
+
+### Completed features
+
+- **Payment tracker** (`/tracker/`): enter each payment's date, amount, principal, interest,
+  fees, additional principal, notes and a lender-confirmed balance. Shows payments completed
+  (and how many were due by today), payments remaining, estimated payoff date, principal paid
+  down, interest paid (with the estimated part called out), the estimated balance against the
+  projected schedule, and a balance chart with a full table. Lender-confirmed balances sit in
+  their own panel and are never used to calculate the estimate. Helpers add the next scheduled
+  payment or fill in scheduled payments up to today. Several loans can be tracked.
+- **Saved scenarios** (`/scenarios/`): "Save this scenario" at the top of every calculator page
+  (28 pages) stores the page and its inputs under a name. Open, rename, add notes, duplicate,
+  delete (with confirmation), and compare two to four saved loans side by side using the same
+  engine. "Track payments on this loan" starts a tracker from any loan calculator.
+- **Local storage and backups**: IndexedDB in the browser, nothing uploaded. Download a backup
+  file and import it on another browser or device; importing twice does not duplicate. One
+  button deletes everything stored, after confirmation.
+- **Education center** (`/learn/`): 12 guides covering every topic in spec section 16, each with
+  an interactive example running on the calculation engine (including an animated walk through
+  a loan that respects reduced-motion settings), links to the matching calculators, and a
+  searchable glossary of 42 terms (`/learn/glossary/`).
+- **Help and tutorials** (`/help/`): six short how-tos (calculate, share, save and compare,
+  track, print and download, move data with a backup).
+- Navigation: Education Center, Saved Scenarios, Payment Tracker and Help are now live; nothing
+  is marked "soon".
+- Methodology page explains the tracker's estimate and how stored data is kept.
+
+### Calculation methods added
+
+See `docs/FINANCIAL_CALCULATION_SPEC.md`, "Phase 5 payment tracker".
+
+### Tests executed and results (2026-12-09)
+
+| Check                                                                                                                       | Result         |
+| --------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| Engine unit, golden, APR and property tests (8 new tracker tests)                                                           | 169 / 169 pass |
+| Tracker reconciliation: entering the projected payments reproduces every projected balance (standard, 30/360, daily simple) | Pass           |
+| Golden files regenerated from both Python models and compared                                                               | Identical      |
+| Report builders                                                                                                             | 14 / 14 pass   |
+| Web unit tests (6 new storage tests: save, list, reload, validation, backup round trip, newer-wins import)                  | 42 / 42 pass   |
+| Playwright e2e, desktop and mobile: 76 scenarios incl. axe WCAG 2.2 AA and no sideways scroll on every new page             | 152 / 152 pass |
+| ESLint, TypeScript, production build (44 pages)                                                                             | Pass           |
+
+Exit check: "Lender-confirmed and modeled balances kept apart; data survives reload."
+
+- Kept apart: a unit test shows the estimated balances are identical with and without a
+  confirmed balance; the e2e test enters a confirmed $298,700.00 next to an estimated
+  $298,681.98 and both are shown separately with the $18.02 difference.
+- Survives reload: the e2e tests reload the tracker and the saved scenarios page and find the
+  same payments, balances and scenarios; a backup file restores everything after storage is
+  cleared.
+
+Spot checks: three scheduled payments on $300,000 at 6.5% leave $299,181.98, exactly the
+projected balance; adding $500 of principal to the third leaves $298,681.98. Comparing a saved
+30-year loan at 6.5% and a 15-year loan at 5.75% shows $1,896.20 and $2,491.23, the same as the
+loan calculator.
+
+### Issues found and fixed during testing
+
+- The year-by-year chart in a guide was hidden from screen readers while its chart area could
+  still take keyboard focus (axe); it is now exposed, with a data table beside it.
+- The variable-rate guide read the payment before the new rate took effect; it now reads the
+  first payment at the new rate.
+- The tracker's chart legend had no marker for lender-confirmed balances.
+
+### Known limitations
+
+- Saved data lives in one browser on one device by design (no accounts); use a backup file to
+  move it. Clearing site data deletes it.
+- The tracker edits the basic loan terms; other settings (interest method, frequency, rate
+  changes) come from the calculator the tracker was started from.
+- A payment that does not cover the interest reduces principal by a negative amount (the
+  estimate grows), rather than carrying unpaid interest separately.
+- Escrow (taxes and insurance in the payment) is not tracked; enter it as fees if it is part of
+  the amount.
+
+### Recommended next phase
+
+Phase 6, Production readiness, after approval.

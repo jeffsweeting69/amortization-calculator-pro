@@ -15,13 +15,13 @@ export const PRIMARY_NAV: NavItem[] = [
   { label: 'Refinance Calculator', href: '/refinance-calculator/' },
   { label: 'Mortgage Calculator', href: '/mortgage-calculator/' },
   { label: 'Advanced Calculators', href: '/calculators/' },
-  { label: 'Education Center', href: '/learn/', comingInPhase: 5 },
+  { label: 'Education Center', href: '/learn/' },
 ];
 
 export const SECONDARY_NAV: NavItem[] = [
   { label: 'How we calculate', href: '/methodology/' },
-  { label: 'Saved Scenarios', href: '/scenarios/', comingInPhase: 5 },
-  { label: 'Payment Tracker', href: '/tracker/', comingInPhase: 5 },
+  { label: 'Saved Scenarios', href: '/scenarios/' },
+  { label: 'Payment Tracker', href: '/tracker/' },
   { label: 'Reports & Downloads', href: '/reports/' },
-  { label: 'Help & Tutorials', href: '/help/', comingInPhase: 5 },
+  { label: 'Help & Tutorials', href: '/help/' },
 ];

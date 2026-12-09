@@ -188,6 +188,26 @@ Reference: 16 analysis golden cases from `reference/analysis_model.py` (refinanc
 term, target payoff, affordability, debts), plus property tests (comparison reconciles with
 single-loan runs; avalanche interest <= snowball over 40 random debt sets).
 
+## Phase 5 payment tracker
+
+Inputs: the loan (any `calculateLoan` input) and the payments made, each with date and amount,
+and optionally principal, interest, fees, additional principal, notes and a lender-confirmed
+balance. Payments are applied in date order (ties keep entry order).
+
+| Item                     | Rule                                                                                                                                                                                                              |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Interest (not entered)   | round(balance x rate on that date x accrualFraction(previous payment date or start date, payment date)), using the loan's interest rounding. The rate is read from the projected schedule, so rate changes apply. |
+| Principal (not entered)  | amount - interest - fees (includes any additional principal).                                                                                                                                                     |
+| Principal (entered)      | principal + additional principal; a warning when principal + interest + fees + additional differs from the amount.                                                                                                |
+| Estimated balance        | opening balance - principal of each payment; principal is capped at the balance.                                                                                                                                  |
+| Projected balance        | balanceOnDate(projected schedule, payment date). Difference = estimated - projected (negative is ahead).                                                                                                          |
+| Lender-confirmed balance | Shown as entered; confirmed - estimated is reported. Never used in the estimate.                                                                                                                                  |
+| Payments remaining       | Run the estimated balance forward at the regular payment on the projected due dates and rates; the last due date clears what is left (with a note if it would exceed the payment by more than $1).                |
+| Payments due by today    | Scheduled rows dated on or before the as-of date.                                                                                                                                                                 |
+
+Check: entering the projected schedule's own payments (amount only) reproduces every projected
+balance to the cent for the standard, 30/360 and daily simple methods (unit test).
+
 ## Not yet modeled (later phases)
 
 Escrow account analysis (shortage and surplus), tax deductions, and lender-specific PMI

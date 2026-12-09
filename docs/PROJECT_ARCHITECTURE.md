@@ -29,6 +29,7 @@ packages/engine/        @acp/engine: all financial calculations (no UI, storage 
   src/housing.ts        taxes, insurance, PMI (removal and automatic end), HOA
   src/solvers.ts        term for a payment, extra for a target date, affordability
   src/debts.ts          avalanche, snowball and minimums-only debt payoff
+  src/tracker.ts        actual payments vs projected; confirmed balances kept apart
   test/                 golden, APR, unit and property tests
 packages/reports/       @acp/reports: PDF (pdf-lib), Excel (own XLSX writer on fflate), CSV
 reference/              independent Python reference model and its golden output
@@ -40,11 +41,13 @@ apps/web/               Next.js static site (App Router, output: 'export')
                         eight workspace analyses (mortgage, down payment, interest, balance,
                         APR, payment frequency, target payoff, /what-if/), and five standalone
                         tools (/loan-comparison/, /refinance-calculator/, /loan-term-calculator/,
-                        /affordability-calculator/, /debt-payoff-calculator/)
+                        /affordability-calculator/, /debt-payoff-calculator/),
+                        /scenarios/, /tracker/, /learn/ (12 guides and /learn/glossary/), /help/
   src/components/       layout/, calculator/ (form, results, shared workspace),
                         extras/ (editor, comparison), advanced/ (structure editors, scenario
                         and payment-change tables), analysis/ (housing, what-if lab and other
                         workspace panels), tools/ (comparison, refinance, planners),
+                        saved/ (save bar, saved scenarios), tracker/, learn/ (demos, glossary),
                         schedule/, charts/ (Recharts), reports/
   src/lib/              form and URL state, scenario (original vs changed), advanced
                         comparisons and examples, calculator catalogue, schedule
@@ -72,6 +75,16 @@ URL; nothing is uploaded.
 
 A result whose invariants fail is never displayed as numbers; the UI shows an error naming the
 failed checks.
+
+## Browser storage (Phase 5)
+
+Saved scenarios and payment trackers live in IndexedDB (`lib/storage.ts`, database
+`amortization-calculator-pro`, stores `scenarios` and `trackers`). A scenario is the page path
+plus its query string, so reopening it is just navigating there. Every record is validated with
+Zod when read and written. A backup is a JSON file (`format`, `version: 1`, both lists) that the
+user downloads and imports; an import adds new items and replaces an existing one only when the
+file's copy is newer. Nothing is sent over the network. Accounts and cross-device sync stay out
+of scope by owner decision; the backup file covers moving data.
 
 ## Key decisions
 

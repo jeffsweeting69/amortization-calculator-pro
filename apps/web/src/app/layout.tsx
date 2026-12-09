@@ -9,6 +9,7 @@ import '@fontsource/roboto-mono/500.css';
 import './globals.css';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
+import { SaveScenarioBar } from '@/components/saved/SaveScenarioBar';
 
 export const metadata: Metadata = {
   title: {
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <SiteHeader />
         <main id="main" className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+          <SaveScenarioBar />
           {children}
         </main>
         <SiteFooter />
