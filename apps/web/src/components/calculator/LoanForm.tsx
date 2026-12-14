@@ -1,8 +1,16 @@
 'use client';
 
 import { FREQUENCIES, LOAN_TYPES, type Frequency, type LoanType } from '@acp/engine';
-import { NativeField, TextInput, boardCard, boardCardTitle } from './BoardFields';
+import {
+  RiArrowDownSLine,
+  RiCalendarLine,
+  RiFileList3Line,
+  RiPriceTag3Line,
+  RiSettings3Line,
+} from '@remixicon/react';
+import { BoardCardTitle, BoardIconTile, NativeField, TextInput, boardCard } from './BoardFields';
 import { LOAN_TYPE_PRESETS, type FormState } from '@/lib/form';
+import { cx } from '@/utils/cx';
 
 interface LoanFormProps {
   form: FormState;
@@ -38,9 +46,9 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
       noValidate
     >
       <section className={card} aria-labelledby="basics-heading">
-        <h2 id="basics-heading" className={boardCardTitle}>
+        <BoardCardTitle id="basics-heading" icon={RiFileList3Line}>
           Loan basics
-        </h2>
+        </BoardCardTitle>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextInput
             label="Loan name"
@@ -122,9 +130,9 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
       </section>
 
       <section className={card} aria-labelledby="dates-heading">
-        <h2 id="dates-heading" className={boardCardTitle}>
+        <BoardCardTitle id="dates-heading" icon={RiCalendarLine}>
           Dates and payments
-        </h2>
+        </BoardCardTitle>
         <div className="grid gap-4 sm:grid-cols-2">
           <NativeField
             label="Loan start date"
@@ -193,9 +201,9 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
       </section>
 
       <section className={card} aria-labelledby="fees-heading">
-        <h2 id="fees-heading" className={boardCardTitle}>
+        <BoardCardTitle id="fees-heading" icon={RiPriceTag3Line}>
           Fees and balloon
-        </h2>
+        </BoardCardTitle>
         <div className="grid gap-4 sm:grid-cols-2">
           {money(
             'originationFees',
@@ -211,9 +219,14 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
         </div>
       </section>
 
-      <details className={card}>
-        <summary className="cursor-pointer text-title-3-semibold text-text-primary">
-          Interest method and rounding
+      <details className={cx(card, 'group')}>
+        <summary className="flex cursor-pointer list-none items-center gap-2.5 text-title-3-semibold text-text-primary [&::-webkit-details-marker]:hidden">
+          <BoardIconTile icon={RiSettings3Line} />
+          <span className="flex-1">Interest method and rounding</span>
+          <RiArrowDownSLine
+            className="size-5 shrink-0 text-foreground-icon-tertiary transition-transform group-open:rotate-180"
+            aria-hidden
+          />
         </summary>
         <p className="mt-2 text-body-2-regular text-text-secondary">
           Lenders differ. Match these to your loan documents for the closest estimate.

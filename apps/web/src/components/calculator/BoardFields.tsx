@@ -5,7 +5,7 @@
  * Input; selects and dates stay native controls (reliable on phones) inside BoardUI's field
  * shell, label and hint styles.
  */
-import { useId, type ReactNode } from 'react';
+import { useId, type AriaAttributes, type ComponentType, type ReactNode } from 'react';
 import { Input, inputFieldClassName } from '@/components/base/input/input';
 import { hintTextClassName } from '@/components/base/input/hint-text';
 import { cx } from '@/utils/cx';
@@ -129,3 +129,44 @@ export function NativeField({ label, hint, error, disabled, children }: NativeFi
 export const boardCard =
   'rounded-3xl border border-border-button-default bg-background-primary-default p-5';
 export const boardCardTitle = 'mb-4 text-title-3-semibold text-text-primary';
+
+/** A Remix Icon component reference, as BoardUI passes icons (`icon={RiCalendarLine}`). */
+export type BoardIcon = ComponentType<{
+  className?: string;
+  'aria-hidden'?: AriaAttributes['aria-hidden'];
+}>;
+
+/** Decorative icon in a small accent tile, placed before a panel title. */
+export function BoardIconTile({ icon: Icon }: { icon: BoardIcon }) {
+  return (
+    <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700">
+      <Icon className="size-[18px]" aria-hidden />
+    </span>
+  );
+}
+
+/** Panel heading with a leading icon. The icon is hidden from screen readers. */
+export function BoardCardTitle({
+  id,
+  icon,
+  children,
+  className,
+}: {
+  id?: string;
+  icon: BoardIcon;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <h2
+      id={id}
+      className={cx(
+        'flex items-center gap-2.5 text-title-3-semibold text-text-primary',
+        className ?? 'mb-4',
+      )}
+    >
+      <BoardIconTile icon={icon} />
+      <span>{children}</span>
+    </h2>
+  );
+}
