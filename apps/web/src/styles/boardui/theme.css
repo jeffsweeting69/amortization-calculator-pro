@@ -1,6 +1,6 @@
 /* ---------------------------------------------------------------------------
- * BoardUI theme tokens (MIT, see LICENSE in this folder). Site changes: accent is
- * teal to match the brand, and the font overrides are removed.
+ * BoardUI theme tokens (MIT, see LICENSE in this folder). Site change: the font
+ * overrides are removed. The accent is BoardUI's own blue.
  *
  * Layered as Tailwind v4 expects:
  *   @theme { ... }     primitives + ramp overrides → Tailwind utilities
@@ -33,17 +33,17 @@
    * primitives above. Content/data blues (charts, status chips, calendar
    * events, info notifications) deliberately keep referencing blue-*.
    * --------------------------------------------------------------------------*/
-  --color-accent-50: var(--color-teal-50);
-  --color-accent-100: var(--color-teal-100);
-  --color-accent-200: var(--color-teal-200);
-  --color-accent-300: var(--color-teal-300);
-  --color-accent-400: var(--color-teal-400);
-  --color-accent-500: var(--color-teal-500);
-  --color-accent-600: var(--color-teal-600);
-  --color-accent-700: var(--color-teal-700);
-  --color-accent-800: var(--color-teal-800);
-  --color-accent-900: var(--color-teal-900);
-  --color-accent-950: var(--color-teal-950);
+  --color-accent-50: var(--color-blue-50);
+  --color-accent-100: var(--color-blue-100);
+  --color-accent-200: var(--color-blue-200);
+  --color-accent-300: var(--color-blue-300);
+  --color-accent-400: var(--color-blue-400);
+  --color-accent-500: var(--color-blue-500);
+  --color-accent-600: var(--color-blue-600);
+  --color-accent-700: var(--color-blue-700);
+  --color-accent-800: var(--color-blue-800);
+  --color-accent-900: var(--color-blue-900);
+  --color-accent-950: var(--color-blue-950);
 
   /* Fonts: this site keeps its own self-hosted Inter, Poppins and Roboto Mono
    * (globals.css); BoardUI's next/font families are not used. */

@@ -167,7 +167,7 @@ function Walk() {
               max={count}
               value={idx}
               onChange={(e) => setK(Number(e.target.value))}
-              className="w-full max-w-md accent-[#006d77]"
+              className="w-full max-w-md accent-primary"
             />
             <button
               type="button"
