@@ -9,7 +9,7 @@ import { localToday } from '@/components/calculator/useLoanWorkspace';
 import { formatDate, formatMoney } from '@/lib/format';
 import { useUrlState } from '@/lib/urlState';
 
-const card = 'rounded-xl border border-border bg-surface p-5 shadow-xs';
+const card = 'rounded-3xl border border-border-button-default bg-background-primary-default p-5';
 const cell = 'px-2 py-1.5';
 
 interface State {
@@ -275,7 +275,7 @@ export function RefinanceCalculator() {
           ) : (
             <p
               role="alert"
-              className="rounded-xl border border-error bg-error/5 p-5 text-sm text-error-ink"
+              className="rounded-3xl border border-error bg-error/5 p-5 text-sm text-error-ink"
             >
               We could not verify this calculation, so we are not showing numbers for it.
             </p>
@@ -283,7 +283,7 @@ export function RefinanceCalculator() {
         ) : (
           <div
             role="status"
-            className="rounded-xl border border-error bg-error/5 p-5 text-sm text-error-ink"
+            className="rounded-3xl border border-error bg-error/5 p-5 text-sm text-error-ink"
           >
             <p className="font-semibold">Check the highlighted fields to see your results.</p>
             {other.length ? (
@@ -314,11 +314,11 @@ function RefinanceResults({ a }: { a: RefinanceAnalysis }) {
   return (
     <>
       <section
-        className="rounded-xl bg-primary p-6 text-white shadow-sm"
+        className="rounded-3xl bg-accent-800 p-6 text-white"
         aria-labelledby="refi-hero"
         aria-live="polite"
       >
-        <h2 id="refi-hero" className="text-sm font-medium text-white/85">
+        <h2 id="refi-hero" className="text-sm font-medium text-white/90">
           {diff.gt(0)
             ? 'Your payment would drop by'
             : diff.lt(0)
@@ -328,7 +328,7 @@ function RefinanceResults({ a }: { a: RefinanceAnalysis }) {
         <p className="num mt-1 text-4xl font-medium" data-testid="payment-difference">
           {formatMoney(money(diff.abs()))}
         </p>
-        <p className="mt-2 text-sm text-white/85">
+        <p className="mt-2 text-sm text-white/90">
           From {formatMoney(a.current.payment)} to {formatMoney(mine.payment)} a month.{' '}
           {savings.gte(0)
             ? `Over the life of the loans you would save ${formatMoney(money(savings))}.`
@@ -336,7 +336,7 @@ function RefinanceResults({ a }: { a: RefinanceAnalysis }) {
         </p>
       </section>
       <section className={card} aria-labelledby="refi-summary">
-        <h2 id="refi-summary" className="text-base font-semibold">
+        <h2 id="refi-summary" className="text-title-3-semibold text-text-primary">
           Your refinance
         </h2>
         <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -396,7 +396,7 @@ function RefinanceResults({ a }: { a: RefinanceAnalysis }) {
       </section>
       <figure className={card} aria-labelledby="savings-title" data-testid="chart-refi-savings">
         <figcaption>
-          <h3 id="savings-title" className="text-base font-semibold">
+          <h3 id="savings-title" className="text-title-3-semibold text-text-primary">
             Cumulative savings
           </h3>
           <p className="mt-0.5 text-sm text-muted">
@@ -419,7 +419,7 @@ function RefinanceResults({ a }: { a: RefinanceAnalysis }) {
           <summary className="cursor-pointer font-medium text-primary">
             Show the data as a table
           </summary>
-          <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-border" tabIndex={0}>
+          <div className="mt-2 max-h-72 overflow-auto rounded-2xl border border-border-button-default" tabIndex={0}>
             <table className="w-full border-collapse text-right text-xs">
               <caption className="sr-only">Savings at the end of each year</caption>
               <thead className="sticky top-0 bg-background text-muted">
@@ -436,7 +436,7 @@ function RefinanceResults({ a }: { a: RefinanceAnalysis }) {
                 {series
                   .filter((p) => p.k % 12 === 0)
                   .map((p) => (
-                    <tr key={p.k} className="border-t border-border">
+                    <tr key={p.k} className="border-t border-border-button-default">
                       <th scope="row" className="px-2 py-1 text-left font-normal">
                         {p.k}
                       </th>
@@ -449,7 +449,7 @@ function RefinanceResults({ a }: { a: RefinanceAnalysis }) {
         </details>
       </figure>
       <section className={card} aria-labelledby="options-heading">
-        <h2 id="options-heading" className="text-base font-semibold">
+        <h2 id="options-heading" className="text-title-3-semibold text-text-primary">
           Keep your loan, or refinance another way?
         </h2>
         <div
@@ -491,7 +491,7 @@ function RefinanceResults({ a }: { a: RefinanceAnalysis }) {
               </tr>
             </thead>
             <tbody className="num">
-              <tr className="border-t border-border bg-background">
+              <tr className="border-t border-border-button-default bg-background">
                 <th scope="row" className={`${cell} text-left font-sans font-medium`}>
                   Keep your current loan
                 </th>
@@ -505,7 +505,7 @@ function RefinanceResults({ a }: { a: RefinanceAnalysis }) {
               {a.options.map((o, i) => (
                 <tr
                   key={o.label}
-                  className={`border-t border-border ${i === 0 ? 'font-medium' : ''}`}
+                  className={`border-t border-border-button-default ${i === 0 ? 'font-medium' : ''}`}
                 >
                   <th
                     scope="row"

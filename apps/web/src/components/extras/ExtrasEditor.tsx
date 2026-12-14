@@ -16,7 +16,7 @@ import {
 } from '@/lib/form';
 import { formatMoney } from '@/lib/format';
 
-const card = 'rounded-xl border border-border bg-surface p-5 shadow-xs';
+const card = 'rounded-3xl border border-border-button-default bg-background-primary-default p-5';
 
 const EXTRA_FREQUENCY_LABELS: Record<ExtraFrequency, string> = {
   'per-payment': 'With every payment',
@@ -79,7 +79,7 @@ export function ExtrasEditor({
     <div className="flex flex-col gap-5">
       {showStrategy ? (
         <section className={card} aria-labelledby="strategy-heading">
-          <h2 id="strategy-heading" className="text-base font-semibold">
+          <h2 id="strategy-heading" className="text-title-3-semibold text-text-primary">
             Payment schedule
           </h2>
           <fieldset className="mt-3">
@@ -88,7 +88,7 @@ export function ExtrasEditor({
               {STRATEGIES.map((s) => (
                 <label
                   key={s.value}
-                  className={`flex cursor-pointer gap-3 rounded-lg border p-3 text-sm ${form.strategy === s.value ? 'border-primary bg-primary/5' : 'border-border'}`}
+                  className={`flex cursor-pointer gap-3 rounded-2xl border p-3 text-sm ${form.strategy === s.value ? 'border-primary bg-primary/5' : 'border-border-button-default'}`}
                 >
                   <input
                     type="radio"
@@ -123,7 +123,7 @@ export function ExtrasEditor({
 
       <section className={card} aria-labelledby="recurring-heading">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 id="recurring-heading" className="text-base font-semibold">
+          <h2 id="recurring-heading" className="text-title-3-semibold text-text-primary">
             Recurring extra payments
           </h2>
           <button
@@ -132,7 +132,7 @@ export function ExtrasEditor({
             onClick={() =>
               onChange({ recurring: [...form.recurring, newRecurringExtra(form.firstPaymentDate)] })
             }
-            className="rounded-md border border-primary px-3 py-1 text-sm font-medium text-primary hover:bg-primary/5 disabled:opacity-50"
+            className="rounded-lg border border-border-button-default bg-background-primary-default text-text-primary shadow-xs hover:border-border-button-hover hover:bg-background-primary-hover px-3 py-1 text-body-medium disabled:opacity-50"
           >
             Add recurring extra
           </button>
@@ -146,7 +146,7 @@ export function ExtrasEditor({
           {form.recurring.map((x, i) => {
             const err = (k: string) => errors[`recurringExtras.${i}.${k}`];
             return (
-              <li key={i} className="rounded-lg border border-border p-4">
+              <li key={i} className="rounded-2xl border border-border-button-default p-4">
                 <fieldset>
                   <legend className="mb-3 flex w-full items-center justify-between text-sm font-medium">
                     Recurring extra {i + 1}
@@ -264,7 +264,7 @@ export function ExtrasEditor({
 
       <section className={card} aria-labelledby="lump-heading">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 id="lump-heading" className="text-base font-semibold">
+          <h2 id="lump-heading" className="text-title-3-semibold text-text-primary">
             One-time lump sums
           </h2>
           <button
@@ -275,7 +275,7 @@ export function ExtrasEditor({
                 lumpSums: [...form.lumpSums, { date: form.firstPaymentDate, amount: '1000' }],
               })
             }
-            className="rounded-md border border-primary px-3 py-1 text-sm font-medium text-primary hover:bg-primary/5 disabled:opacity-50"
+            className="rounded-lg border border-border-button-default bg-background-primary-default text-text-primary shadow-xs hover:border-border-button-hover hover:bg-background-primary-hover px-3 py-1 text-body-medium disabled:opacity-50"
           >
             Add lump sum
           </button>
@@ -325,7 +325,7 @@ export function ExtrasEditor({
       </section>
 
       <section className={card} aria-labelledby="apply-heading">
-        <h2 id="apply-heading" className="text-base font-semibold">
+        <h2 id="apply-heading" className="text-title-3-semibold text-text-primary">
           How your lender applies extra payments
         </h2>
         <p className="mt-1 text-sm text-muted">
@@ -337,7 +337,7 @@ export function ExtrasEditor({
             {(Object.keys(APPLICATION_LABELS) as ExtraApplication[]).map((k) => (
               <label
                 key={k}
-                className={`flex cursor-pointer gap-3 rounded-lg border p-3 text-sm ${form.extraApplication === k ? 'border-primary bg-primary/5' : 'border-border'}`}
+                className={`flex cursor-pointer gap-3 rounded-2xl border p-3 text-sm ${form.extraApplication === k ? 'border-primary bg-primary/5' : 'border-border-button-default'}`}
               >
                 <input
                   type="radio"

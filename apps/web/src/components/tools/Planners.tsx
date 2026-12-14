@@ -16,7 +16,7 @@ import { ScheduleExplorer } from '@/components/schedule/ScheduleExplorer';
 import { formatDate, formatDuration, formatMoney } from '@/lib/format';
 import { packRecord, unpackRecord, useUrlState } from '@/lib/urlState';
 
-const card = 'rounded-xl border border-border bg-surface p-5 shadow-xs';
+const card = 'rounded-3xl border border-border-button-default bg-background-primary-default p-5';
 const cell = 'px-2 py-1.5';
 const disclaimer = (
   <p className="text-xs text-muted">
@@ -67,7 +67,7 @@ function Problems({ errors, shown }: { errors: FieldError[]; shown: string[] }) 
   return (
     <div
       role="status"
-      className="rounded-xl border border-error bg-error/5 p-5 text-sm text-error-ink"
+      className="rounded-3xl border border-error bg-error/5 p-5 text-sm text-error-ink"
     >
       <p className="font-semibold">Check the highlighted fields to see your results.</p>
       {rest.length ? (
@@ -162,17 +162,17 @@ export function LoanTermCalculator() {
         outcome.ok ? (
           <>
             <section
-              className="rounded-xl bg-primary p-6 text-white shadow-sm"
+              className="rounded-3xl bg-accent-800 p-6 text-white"
               aria-labelledby="term-hero"
               aria-live="polite"
             >
-              <h2 id="term-hero" className="text-sm font-medium text-white/85">
+              <h2 id="term-hero" className="text-sm font-medium text-white/90">
                 Time to repay
               </h2>
               <p className="num mt-1 text-4xl font-medium" data-testid="term-months">
                 {formatDuration(outcome.months, 12)}
               </p>
-              <p className="mt-2 text-sm text-white/85">
+              <p className="mt-2 text-sm text-white/90">
                 {outcome.months} payments, the last one{' '}
                 {formatMoney(outcome.result.summary.finalPayment.payment)}, paid off{' '}
                 {formatDate(outcome.result.summary.payoffDate)}.
@@ -393,24 +393,24 @@ export function AffordabilityCalculator() {
             return (
               <>
                 <section
-                  className="rounded-xl bg-primary p-6 text-white shadow-sm"
+                  className="rounded-3xl bg-accent-800 p-6 text-white"
                   aria-labelledby="afford-hero"
                   aria-live="polite"
                 >
-                  <h2 id="afford-hero" className="text-sm font-medium text-white/85">
+                  <h2 id="afford-hero" className="text-sm font-medium text-white/90">
                     Home price you could afford
                   </h2>
                   <p className="num mt-1 text-4xl font-medium" data-testid="max-price">
                     {formatMoney(a.maxPrice, true)}
                   </p>
-                  <p className="mt-2 text-sm text-white/85">
+                  <p className="mt-2 text-sm text-white/90">
                     With {formatMoney(s.down || '0', true)} down, a{' '}
                     {formatMoney(a.loanAmount, true)} loan. Limited by your {a.limitedBy}: up to{' '}
                     {formatMoney(a.budget)} a month for housing.
                   </p>
                 </section>
                 <section className={card} aria-labelledby="afford-breakdown">
-                  <h2 id="afford-breakdown" className="text-base font-semibold">
+                  <h2 id="afford-breakdown" className="text-title-3-semibold text-text-primary">
                     Monthly housing cost at that price
                   </h2>
                   <table className="mt-3 w-full border-collapse text-sm">
@@ -425,7 +425,7 @@ export function AffordabilityCalculator() {
                           ['HOA dues', a.hoa],
                         ] as const
                       ).map(([l, v]) => (
-                        <tr key={l} className="border-t border-border">
+                        <tr key={l} className="border-t border-border-button-default">
                           <th scope="row" className={`${cell} text-left font-normal`}>
                             {l}
                           </th>
@@ -653,23 +653,23 @@ function DebtResults({
   return (
     <>
       <section
-        className="rounded-xl bg-primary p-6 text-white shadow-sm"
+        className="rounded-3xl bg-accent-800 p-6 text-white"
         aria-labelledby="debt-hero"
         aria-live="polite"
       >
-        <h2 id="debt-hero" className="text-sm font-medium text-white/85">
+        <h2 id="debt-hero" className="text-sm font-medium text-white/90">
           Debt-free with the avalanche method
         </h2>
         <p className="num mt-1 text-4xl font-medium" data-testid="debt-free-date">
           {formatDate(best.payoffDate)}
         </p>
-        <p className="mt-2 text-sm text-white/85">
+        <p className="mt-2 text-sm text-white/90">
           {formatDuration(best.months, 12)}, {formatMoney(best.totalInterest)} in interest
           {min ? `, against ${formatMoney(min.totalInterest)} paying only the minimums` : ''}.
         </p>
       </section>
       <section className={card} aria-labelledby="plans-heading">
-        <h2 id="plans-heading" className="text-base font-semibold">
+        <h2 id="plans-heading" className="text-title-3-semibold text-text-primary">
           Plans compared
         </h2>
         <div
@@ -703,7 +703,7 @@ function DebtResults({
               {(Object.keys(STRATEGY_LABEL) as (keyof typeof STRATEGY_LABEL)[]).map((k) => {
                 const p = plans[k];
                 return (
-                  <tr key={k} className="border-t border-border">
+                  <tr key={k} className="border-t border-border-button-default">
                     <th scope="row" className={`${cell} text-left font-sans font-normal`}>
                       {STRATEGY_LABEL[k]}
                     </th>
@@ -729,14 +729,14 @@ function DebtResults({
         const p = plans[k]!;
         return (
           <section key={k} className={card} aria-labelledby={`${k}-heading`}>
-            <h2 id={`${k}-heading`} className="text-base font-semibold">
+            <h2 id={`${k}-heading`} className="text-title-3-semibold text-text-primary">
               {STRATEGY_LABEL[k]}: order and payoff dates
             </h2>
             <ol className="mt-3 flex flex-col gap-2 text-sm">
               {p.order.map((i, n) => (
                 <li
                   key={i}
-                  className="flex flex-wrap justify-between gap-2 border-t border-border pt-2"
+                  className="flex flex-wrap justify-between gap-2 border-t border-border-button-default pt-2"
                 >
                   <span>
                     {n + 1}. {p.debts[i]!.name}

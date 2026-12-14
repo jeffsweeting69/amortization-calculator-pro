@@ -82,13 +82,13 @@ function Bar({ path }: { path: string }) {
               value={name}
               maxLength={120}
               onChange={(e) => setName(e.target.value)}
-              className="w-64 rounded-md border border-border bg-surface px-2 py-1 text-sm"
+              className="w-64 rounded-lg border border-border-button-default bg-surface px-2 py-1 text-sm"
               autoFocus
             />
           </div>
           <button
             type="submit"
-            className="rounded-md bg-primary px-3 py-1 font-medium text-white hover:bg-primary-dark"
+            className="rounded-lg bg-primary px-3 py-1 font-medium text-white hover:bg-primary-dark"
           >
             Save
           </button>
@@ -100,7 +100,7 @@ function Bar({ path }: { path: string }) {
         <button
           type="button"
           onClick={start}
-          className="rounded-md border border-primary px-3 py-1 font-medium text-primary hover:bg-primary/5 disabled:opacity-50"
+          className="rounded-lg border border-border-button-default bg-background-primary-default text-text-primary shadow-xs hover:border-border-button-hover hover:bg-background-primary-hover px-3 py-1 font-medium disabled:opacity-50"
         >
           Save this scenario
         </button>

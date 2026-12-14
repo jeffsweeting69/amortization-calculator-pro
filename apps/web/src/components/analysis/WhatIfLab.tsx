@@ -15,9 +15,9 @@ import {
   type WhatIfScenario,
 } from '@/lib/whatif';
 
-const card = 'rounded-xl border border-border bg-surface p-5 shadow-xs';
+const card = 'rounded-3xl border border-border-button-default bg-background-primary-default p-5';
 const button =
-  'rounded-md border border-primary px-3 py-1 text-sm font-medium text-primary hover:bg-primary/5 disabled:opacity-50';
+  'rounded-lg border border-border-button-default bg-background-primary-default text-text-primary shadow-xs hover:border-border-button-hover hover:bg-background-primary-hover px-3 py-1 text-body-medium disabled:opacity-50';
 const cell = 'px-2 py-1.5';
 const MAX = 12;
 
@@ -49,7 +49,7 @@ export function WhatIfLab({
   return (
     <div className="flex flex-col gap-5">
       <section className={card} aria-labelledby="lab-heading">
-        <h2 id="lab-heading" className="text-base font-semibold">
+        <h2 id="lab-heading" className="text-title-3-semibold text-text-primary">
           Try a change
         </h2>
         <p className="mt-1 text-sm text-muted">
@@ -85,7 +85,7 @@ export function WhatIfLab({
       {scenarios.length ? (
         <section className={card} aria-labelledby="compare-heading">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 id="compare-heading" className="text-base font-semibold">
+            <h2 id="compare-heading" className="text-title-3-semibold text-text-primary">
               Scenarios compared
             </h2>
             <button
@@ -139,7 +139,7 @@ export function WhatIfLab({
                 ].map(({ name, o }, i) => (
                   <tr
                     key={i}
-                    className={`border-t border-border ${i === 0 ? 'bg-background' : ''}`}
+                    className={`border-t border-border-button-default ${i === 0 ? 'bg-background' : ''}`}
                   >
                     <th scope="row" className={`${cell} text-left font-sans font-medium`}>
                       {name}
@@ -175,7 +175,7 @@ export function WhatIfLab({
           </div>
         </section>
       ) : (
-        <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted">
+        <p className="rounded-3xl border border-dashed border-border-button-default p-5 text-sm text-muted">
           Choose a quick test above, or start a blank scenario.
         </p>
       )}

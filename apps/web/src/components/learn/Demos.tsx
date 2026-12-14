@@ -7,9 +7,9 @@ import { Text } from '@/components/advanced/Editors';
 import { DEFAULT_FORM, toEngineInput, type FormState } from '@/lib/form';
 import { formatDate, formatMoney, formatPercent } from '@/lib/format';
 
-const card = 'rounded-xl border border-border bg-surface p-5 shadow-xs';
+const card = 'rounded-3xl border border-border-button-default bg-background-primary-default p-5';
 const button =
-  'rounded-md border border-primary px-3 py-1 text-sm font-medium text-primary hover:bg-primary/5 disabled:opacity-50';
+  'rounded-lg border border-border-button-default bg-background-primary-default text-text-primary shadow-xs hover:border-border-button-hover hover:bg-background-primary-hover px-3 py-1 text-body-medium disabled:opacity-50';
 const cell = 'px-2 py-1.5';
 const C = { principal: '#257de0', interest: '#f47230' };
 
@@ -47,7 +47,7 @@ const n = (v: string) => Number(v.replace(/[,$\s]/g, ''));
 function Frame({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className={`${card} my-6`} aria-labelledby="demo-heading" data-testid="demo">
-      <h2 id="demo-heading" className="text-base font-semibold">
+      <h2 id="demo-heading" className="text-title-3-semibold text-text-primary">
         Try it: {title}
       </h2>
       <div className="mt-4">{children}</div>
@@ -65,8 +65,8 @@ function Invalid() {
 
 function Out({ label, value, testId }: { label: string; value: string; testId?: string }) {
   return (
-    <div className="rounded-lg border border-border p-3">
-      <dt className="text-xs font-medium uppercase tracking-wide text-muted">{label}</dt>
+    <div className="rounded-2xl border border-border-button-default p-3">
+      <dt className="text-caption-1-medium text-text-secondary">{label}</dt>
       <dd className="num mt-1 text-lg font-medium" data-testid={testId}>
         {value}
       </dd>
@@ -275,7 +275,7 @@ function Methods() {
                   ['Actual/360 (daily, 360-day year)', (days: number) => (b * r * days) / 360],
                 ] as [string, (days: number) => number][]
               ).map(([label, f]) => (
-                <tr key={label} className="border-t border-border">
+                <tr key={label} className="border-t border-border-button-default">
                   <th scope="row" className={`${cell} text-left font-normal`}>
                     {label}
                   </th>
@@ -353,7 +353,7 @@ function Yearly() {
                 </thead>
                 <tbody>
                   {data.map((y) => (
-                    <tr key={y.year} className="border-t border-border">
+                    <tr key={y.year} className="border-t border-border-button-default">
                       <th scope="row" className={`${cell} text-left font-normal`}>
                         {y.year}
                       </th>
@@ -423,7 +423,7 @@ function Early() {
               {picks.map((k) => {
                 const r = rows[k - 1]!;
                 return (
-                  <tr key={k} className="border-t border-border">
+                  <tr key={k} className="border-t border-border-button-default">
                     <th scope="row" className={`${cell} text-left font-normal`}>
                       {k} ({formatDate(r.date)})
                     </th>
@@ -547,7 +547,7 @@ function Frequency() {
             </thead>
             <tbody>
               {results.map(([label, r]) => (
-                <tr key={label} className="border-t border-border">
+                <tr key={label} className="border-t border-border-button-default">
                   <th scope="row" className={`${cell} text-left font-normal`}>
                     {label}
                   </th>
@@ -823,7 +823,7 @@ function NegAm() {
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.m} className="border-t border-border">
+                  <tr key={r.m} className="border-t border-border-button-default">
                     <th scope="row" className={`${cell} text-left font-normal`}>
                       {r.m}
                     </th>
@@ -884,7 +884,7 @@ function Schedule() {
               </thead>
               <tbody>
                 {rows.map((x) => (
-                  <tr key={x.number} className="border-t border-border">
+                  <tr key={x.number} className="border-t border-border-button-default">
                     <th scope="row" className={`${cell} text-left font-normal`}>
                       {x.paymentNumber}
                     </th>

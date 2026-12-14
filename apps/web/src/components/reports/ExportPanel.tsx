@@ -81,10 +81,10 @@ export function ExportPanel({
 
   return (
     <section
-      className="no-print rounded-xl border border-border bg-surface p-5 shadow-xs"
+      className="no-print rounded-3xl border border-border-button-default bg-background-primary-default p-5"
       aria-labelledby="export-heading"
     >
-      <h2 id="export-heading" className="text-base font-semibold">
+      <h2 id="export-heading" className="text-title-3-semibold text-text-primary">
         Download your results
       </h2>
       {!compact ? (
@@ -100,7 +100,7 @@ export function ExportPanel({
             disabled={busy !== null}
             onClick={() => void download(f)}
             data-testid={`export-${f.format}`}
-            className="rounded-lg border border-border p-3 text-left text-sm hover:border-primary hover:bg-primary/5 disabled:opacity-60"
+            className="rounded-2xl border border-border-button-default p-3 text-left text-sm hover:border-primary hover:bg-primary/5 disabled:opacity-60"
           >
             <span className="font-medium text-primary">
               {busy === f.format ? 'Preparing…' : `Download ${f.label}`}

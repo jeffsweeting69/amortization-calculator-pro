@@ -16,7 +16,7 @@ export function Field({ label, hint, error, children }: FieldProps) {
     [hint ? hintId : '', error ? errorId : ''].filter(Boolean).join(' ') || undefined;
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-ink">
+      <label htmlFor={id} className="text-body-medium text-text-primary">
         {label}
       </label>
       {children({ id, describedBy, invalid: Boolean(error) })}
@@ -35,10 +35,10 @@ export function Field({ label, hint, error, children }: FieldProps) {
 }
 
 const base =
-  'w-full rounded-md border bg-surface px-3 py-2 text-sm text-ink shadow-xs transition-colors focus:border-primary';
+  'w-full rounded-lg border bg-background-primary-default px-3 py-2 text-sm text-text-primary shadow-xs transition-colors hover:border-border-button-hover focus:border-primary';
 
 export function inputClass(invalid: boolean): string {
-  return `${base} ${invalid ? 'border-error' : 'border-border'}`;
+  return `${base} ${invalid ? 'border-error' : 'border-border-button-default'}`;
 }
 
 interface AffixInputProps {

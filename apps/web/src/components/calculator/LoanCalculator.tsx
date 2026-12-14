@@ -173,14 +173,14 @@ const isAdvanced = (v: WorkspaceVariant): v is AdvancedVariant => v in ADVANCED;
 function DailyInterestEditor({ form, onChange }: EditorProps) {
   if (form.accrualMethod === 'daily-simple') return null;
   return (
-    <div className="rounded-xl border border-warning bg-warning/10 p-5 text-sm">
+    <div className="rounded-3xl border border-warning bg-warning/10 p-5 text-sm">
       <p>This page is for loans that charge daily simple interest, like most auto loans.</p>
       <button
         type="button"
         onClick={() =>
           onChange({ accrualMethod: 'daily-simple', dayCount: 'actual/365' } as Partial<FormState>)
         }
-        className="mt-3 rounded-md bg-primary px-3 py-1.5 font-medium text-white"
+        className="mt-3 rounded-lg bg-primary px-3 py-1.5 font-medium text-white"
       >
         Use daily simple interest
       </button>
@@ -206,8 +206,8 @@ function Collapsible({
   children: ReactNode;
 }) {
   return (
-    <details open={open} className="mt-5 rounded-xl border border-border bg-surface shadow-xs">
-      <summary className="cursor-pointer px-5 py-4 text-base font-semibold">{title}</summary>
+    <details open={open} className="mt-5 rounded-3xl border border-border-button-default bg-background-primary-default">
+      <summary className="cursor-pointer px-5 py-4 text-title-3-semibold text-text-primary">{title}</summary>
       <div className="px-2 pb-2">{children}</div>
     </details>
   );
@@ -291,7 +291,7 @@ export function LoanCalculator({
         </button>
         <nav
           aria-label="Use this loan in"
-          className="mt-5 rounded-xl border border-border bg-surface p-4 text-sm"
+          className="mt-5 rounded-3xl border border-border-button-default bg-background-primary-default p-4 text-sm"
         >
           <p className="font-medium">Use this loan in</p>
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
@@ -315,7 +315,7 @@ export function LoanCalculator({
         {!outcome.ok ? (
           <div
             role="status"
-            className="rounded-xl border border-error bg-error/5 p-5 text-sm text-error-ink"
+            className="rounded-3xl border border-error bg-error/5 p-5 text-sm text-error-ink"
           >
             <p className="font-semibold">Check the highlighted fields to see your results.</p>
             <ul className="mt-2 list-disc pl-5">
@@ -327,7 +327,7 @@ export function LoanCalculator({
         ) : !outcome.result.valid ? (
           <div
             role="alert"
-            className="rounded-xl border border-error bg-error/5 p-5 text-sm text-error-ink"
+            className="rounded-3xl border border-error bg-error/5 p-5 text-sm text-error-ink"
           >
             <p className="font-semibold">
               We could not verify this calculation, so we are not showing numbers for it.
@@ -415,7 +415,7 @@ function Results({
         comparison ? (
           <ComparisonPanel comparison={comparison} />
         ) : (
-          <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted">
+          <p className="rounded-3xl border border-dashed border-border-button-default p-5 text-sm text-muted">
             Add a recurring extra payment or a lump sum, or choose an accelerated schedule, to see
             how much interest and time you save.
           </p>
@@ -454,7 +454,7 @@ function Results({
 /** On small screens the results sit below the form, so keep the payment in view. */
 function StickyPayment({ result }: { result: LoanResult }) {
   return (
-    <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 px-4 py-2 shadow-lg backdrop-blur lg:hidden">
+    <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-border-button-default bg-surface/95 px-4 py-2 shadow-lg backdrop-blur lg:hidden">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
         <p className="text-sm">
           <span className="text-muted">{FREQUENCIES[result.input.frequency].label} payment </span>
@@ -468,7 +468,7 @@ function StickyPayment({ result }: { result: LoanResult }) {
         </p>
         <a
           href="#results"
-          className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-white"
+          className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white"
         >
           See results
         </a>
@@ -480,10 +480,10 @@ function StickyPayment({ result }: { result: LoanResult }) {
 function ExtraExplainer() {
   return (
     <section
-      className="rounded-xl border border-border bg-surface p-5 text-sm shadow-xs"
+      className="rounded-3xl border border-border-button-default bg-background-primary-default p-5 text-sm"
       aria-labelledby="explainer-heading"
     >
-      <h2 id="explainer-heading" className="text-base font-semibold">
+      <h2 id="explainer-heading" className="text-title-3-semibold text-text-primary">
         Accelerated payments or extra principal?
       </h2>
       <div className="mt-2 flex flex-col gap-2 text-ink">
@@ -512,10 +512,10 @@ function ExtraExplainer() {
 function ReportContents() {
   return (
     <section
-      className="rounded-xl border border-border bg-surface p-5 text-sm shadow-xs"
+      className="rounded-3xl border border-border-button-default bg-background-primary-default p-5 text-sm"
       aria-labelledby="contents-heading"
     >
-      <h2 id="contents-heading" className="text-base font-semibold">
+      <h2 id="contents-heading" className="text-title-3-semibold text-text-primary">
         What each download contains
       </h2>
       <dl className="mt-3 grid gap-3">

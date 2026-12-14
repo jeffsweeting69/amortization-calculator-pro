@@ -4,9 +4,9 @@ import type { ReactNode } from 'react';
 import { AffixInput, Field, inputClass } from '@/components/calculator/Field';
 import type { FormState } from '@/lib/form';
 
-const card = 'rounded-xl border border-border bg-surface p-5 shadow-xs';
+const card = 'rounded-3xl border border-border-button-default bg-background-primary-default p-5';
 const addButton =
-  'rounded-md border border-primary px-3 py-1 text-sm font-medium text-primary hover:bg-primary/5 disabled:opacity-50';
+  'rounded-lg border border-border-button-default bg-background-primary-default text-text-primary shadow-xs hover:border-border-button-hover hover:bg-background-primary-hover px-3 py-1 text-body-medium disabled:opacity-50';
 const removeButton = 'text-sm font-medium text-error-ink underline-offset-2 hover:underline';
 
 export interface EditorProps {
@@ -31,7 +31,7 @@ export function Section({
   return (
     <section className={card} aria-labelledby={`${id}-heading`}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id={`${id}-heading`} className="text-base font-semibold">
+        <h2 id={`${id}-heading`} className="text-title-3-semibold text-text-primary">
           {title}
         </h2>
         {action}
@@ -128,7 +128,7 @@ export function Choice<T extends string>({
         {options.map((o) => (
           <label
             key={o.value}
-            className={`flex cursor-pointer gap-3 rounded-lg border p-3 text-sm ${value === o.value ? 'border-primary bg-primary/5' : 'border-border'}`}
+            className={`flex cursor-pointer gap-3 rounded-2xl border p-3 text-sm ${value === o.value ? 'border-primary bg-primary/5' : 'border-border-button-default'}`}
           >
             <input
               type="radio"
@@ -174,7 +174,7 @@ export function ListEditor<T>({
       {items.length === 0 ? <p className="text-sm text-muted">{empty}</p> : null}
       <ol className="flex flex-col gap-3">
         {items.map((item, i) => (
-          <li key={i} className="rounded-lg border border-border p-3">
+          <li key={i} className="rounded-2xl border border-border-button-default p-3">
             <div className="grid items-end gap-3 sm:grid-cols-2">
               {render(item, i, (patch) =>
                 onChange(items.map((x, j) => (j === i ? { ...x, ...patch } : x))),

@@ -49,7 +49,7 @@ export default async function TopicPage({ params }: { params: Promise<{ slug: st
         </section>
       ))}
       <section className="mt-8" aria-labelledby="related-heading">
-        <h2 id="related-heading" className="text-base font-semibold">
+        <h2 id="related-heading" className="text-title-3-semibold text-text-primary">
           Try it with your own loan
         </h2>
         <ul className="mt-2 flex flex-wrap gap-4 text-sm">
@@ -75,7 +75,7 @@ export default async function TopicPage({ params }: { params: Promise<{ slug: st
       </section>
       <nav
         aria-label="More guides"
-        className="mt-10 flex justify-between gap-4 border-t border-border pt-4 text-sm"
+        className="mt-10 flex justify-between gap-4 border-t border-border-button-default pt-4 text-sm"
       >
         {prev ? (
           <Link

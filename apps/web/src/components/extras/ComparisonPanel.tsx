@@ -26,15 +26,15 @@ export function ComparisonPanel({ comparison: c }: { comparison: LoanComparison 
   const saved = Number(c.interestSaved) >= 0;
   return (
     <section
-      className="rounded-xl border border-primary/30 bg-surface p-5 shadow-xs"
+      className="rounded-3xl border border-primary/30 bg-background-primary-default p-5"
       aria-labelledby="comparison-heading"
       data-testid="comparison"
     >
-      <h2 id="comparison-heading" className="text-base font-semibold">
+      <h2 id="comparison-heading" className="text-title-3-semibold text-text-primary">
         What your extra payments do
       </h2>
       <dl className="mt-4 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-lg bg-primary/5 p-4">
+        <div className="rounded-2xl bg-primary/5 p-4">
           <dt className="text-xs font-medium uppercase tracking-wide text-muted">
             {saved ? 'Interest saved' : 'Extra interest'}
           </dt>
@@ -45,7 +45,7 @@ export function ComparisonPanel({ comparison: c }: { comparison: LoanComparison 
             {formatMoney(saved ? c.interestSaved : String(-Number(c.interestSaved)))}
           </dd>
         </div>
-        <div className="rounded-lg bg-primary/5 p-4">
+        <div className="rounded-2xl bg-primary/5 p-4">
           <dt className="text-xs font-medium uppercase tracking-wide text-muted">
             Paid off sooner by
           </dt>
@@ -56,7 +56,7 @@ export function ComparisonPanel({ comparison: c }: { comparison: LoanComparison 
             {timeSaved(c)}
           </dd>
         </div>
-        <div className="rounded-lg bg-primary/5 p-4">
+        <div className="rounded-2xl bg-primary/5 p-4">
           <dt className="text-xs font-medium uppercase tracking-wide text-muted">
             Payments eliminated
           </dt>
@@ -85,7 +85,7 @@ export function ComparisonPanel({ comparison: c }: { comparison: LoanComparison 
         </thead>
         <tbody className="num">
           {rows.map(([label, a, b]) => (
-            <tr key={label} className="border-t border-border">
+            <tr key={label} className="border-t border-border-button-default">
               <th scope="row" className="py-1.5 text-left font-normal text-muted">
                 {label}
               </th>
@@ -94,7 +94,7 @@ export function ComparisonPanel({ comparison: c }: { comparison: LoanComparison 
             </tr>
           ))}
           {Number(c.totalExtraPayments) > 0 ? (
-            <tr className="border-t border-border">
+            <tr className="border-t border-border-button-default">
               <th scope="row" className="py-1.5 text-left font-normal text-muted">
                 Extra principal you pay
               </th>

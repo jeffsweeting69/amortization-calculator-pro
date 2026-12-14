@@ -25,7 +25,7 @@ export function Glossary() {
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm"
+          className="mt-1 w-full rounded-lg border border-border-button-default bg-surface px-3 py-2 text-sm"
         />
         <p className="mt-1 text-xs text-muted" role="status">
           {shown.length} of {sorted.length} terms

@@ -6,23 +6,12 @@ import { useId, useState } from 'react';
 import { formatDate, formatDuration, formatMoney, formatPercent } from '@/lib/format';
 import { boardCard as card } from './BoardFields';
 
-/** Stat tile in BoardUI's style, for the calculator's own panels (pilot). */
-function BoardStat({ label, value, note }: { label: string; value: string; note?: string }) {
+export function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="rounded-2xl border border-border-button-default bg-background-primary-default p-4">
       <dt className="text-caption-1-medium text-text-secondary">{label}</dt>
       <dd className="num mt-1 text-title-3-semibold text-text-primary">{value}</dd>
       {note ? <dd className="mt-0.5 text-caption-1-medium text-text-secondary">{note}</dd> : null}
-    </div>
-  );
-}
-
-export function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <div className="rounded-lg border border-border bg-surface p-4">
-      <dt className="text-xs font-medium uppercase tracking-wide text-muted">{label}</dt>
-      <dd className="num mt-1 text-lg font-medium text-ink">{value}</dd>
-      {note ? <dd className="mt-0.5 text-xs text-muted">{note}</dd> : null}
     </div>
   );
 }
@@ -60,30 +49,30 @@ export function SummaryGrid({ result }: { result: LoanResult }) {
         Loan totals
       </h2>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <BoardStat
+        <Stat
           label="Amount borrowed"
           value={formatMoney(s.principalBorrowed)}
           note={Number(s.downPayment) > 0 ? `After ${formatMoney(s.downPayment)} down` : undefined}
         />
-        <BoardStat label="Total interest" value={formatMoney(s.totalInterest)} />
-        <BoardStat
+        <Stat label="Total interest" value={formatMoney(s.totalInterest)} />
+        <Stat
           label="Total fees"
           value={formatMoney(s.totalFees)}
           note={`${formatMoney(s.originationFees)} at closing, ${formatMoney(s.financedFees)} financed`}
         />
-        <BoardStat label="Total of payments" value={formatMoney(s.totalPayments)} />
-        <BoardStat
+        <Stat label="Total of payments" value={formatMoney(s.totalPayments)} />
+        <Stat
           label="Total loan cost"
           value={formatMoney(s.totalLoanCost)}
           note="Payments plus fees paid at closing"
         />
-        <BoardStat
+        <Stat
           label="Cost including down payment"
           value={formatMoney(s.totalCostWithDownPayment)}
         />
-        <BoardStat label="Number of payments" value={String(s.numberOfPayments)} />
-        <BoardStat label="Payoff date" value={formatDate(s.payoffDate)} />
-        <BoardStat
+        <Stat label="Number of payments" value={String(s.numberOfPayments)} />
+        <Stat label="Payoff date" value={formatDate(s.payoffDate)} />
+        <Stat
           label={hasBalloon ? 'Final payment with balloon' : 'Final payment'}
           value={formatMoney(s.finalPayment.payment)}
           note={
@@ -93,7 +82,7 @@ export function SummaryGrid({ result }: { result: LoanResult }) {
           }
         />
         {Number(s.capitalizedInterest) > 0 ? (
-          <BoardStat
+          <Stat
             label="Grace-period interest"
             value={formatMoney(s.capitalizedInterest)}
             note="Added to the balance"
@@ -116,24 +105,24 @@ export function RateComparison({ result }: { result: LoanResult }) {
         cost of credit.
       </p>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <BoardStat label="Note rate" value={formatPercent(s.noteRatePercent)} />
-        <BoardStat
+        <Stat label="Note rate" value={formatPercent(s.noteRatePercent)} />
+        <Stat
           label="Computed APR"
           value={formatPercent(s.aprPercent)}
           note="Regulation Z, Appendix J method"
         />
-        <BoardStat
+        <Stat
           label="APR you entered"
           value={s.statedAprPercent ? formatPercent(s.statedAprPercent) : 'Not entered'}
         />
       </dl>
       <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <BoardStat
+        <Stat
           label="Amount financed"
           value={formatMoney(s.amountFinanced)}
           note="Amount borrowed minus fees paid at closing"
         />
-        <BoardStat
+        <Stat
           label="Finance charge"
           value={formatMoney(s.financeCharge)}
           note="Interest plus all fees"
@@ -235,7 +224,7 @@ export function Methodology({ result }: { result: LoanResult }) {
         <strong>{m.label}.</strong> {m.description}
       </p>
       {m.warnings.length ? (
-        <ul className="mt-3 space-y-1 rounded-lg border border-warning bg-warning/15 p-3 text-sm text-warning-ink">
+        <ul className="mt-3 space-y-1 rounded-2xl border border-warning bg-warning/15 p-3 text-sm text-warning-ink">
           {m.warnings.map((w) => (
             <li key={w}>{w}</li>
           ))}

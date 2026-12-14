@@ -60,12 +60,12 @@ function ChartCard({
 }) {
   return (
     <figure
-      className="rounded-xl border border-border bg-surface p-5 shadow-xs"
+      className="rounded-3xl border border-border-button-default bg-background-primary-default p-5"
       aria-labelledby={`${id}-title`}
       data-testid={`chart-${id}`}
     >
       <figcaption>
-        <h3 id={`${id}-title`} className="text-base font-semibold">
+        <h3 id={`${id}-title`} className="text-title-3-semibold text-text-primary">
           {title}
         </h3>
         <p className="mt-0.5 text-sm text-muted">{description}</p>
@@ -75,7 +75,7 @@ function ChartCard({
         <summary className="cursor-pointer font-medium text-primary">
           Show the data as a table
         </summary>
-        <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-border">{table}</div>
+        <div className="mt-2 max-h-72 overflow-auto rounded-2xl border border-border-button-default">{table}</div>
       </details>
     </figure>
   );
@@ -104,7 +104,7 @@ function DataTable({
       </thead>
       <tbody className="num">
         {rows.map((r) => (
-          <tr key={String(r[0])} className="border-t border-border">
+          <tr key={String(r[0])} className="border-t border-border-button-default">
             {r.map((v, i) =>
               i === 0 ? (
                 <th key={i} scope="row" className="px-2 py-1 text-left font-normal">
@@ -128,7 +128,7 @@ function MonthTooltip({ active, payload }: TooltipContentProps<ValueType, NameTy
   const p = active && payload?.[0] ? (payload[0].payload as MonthPoint) : null;
   if (!p) return null;
   return (
-    <div className="rounded-lg border border-border bg-surface px-3 py-2 text-xs shadow-md">
+    <div className="rounded-xl border border-border-button-default bg-background-primary-default px-3 py-2 text-xs shadow-md">
       <p className="font-semibold text-ink">{formatDate(p.date)}</p>
       <dl className="num mt-1 grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5">
         <dt className="text-muted">Principal paid</dt>
@@ -155,7 +155,7 @@ function MonthTooltip({ active, payload }: TooltipContentProps<ValueType, NameTy
 function YearTooltip({ active, payload, label }: TooltipContentProps<ValueType, NameType>) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-lg border border-border bg-surface px-3 py-2 text-xs shadow-md">
+    <div className="rounded-xl border border-border-button-default bg-background-primary-default px-3 py-2 text-xs shadow-md">
       <p className="font-semibold text-ink">{label}</p>
       <dl className="num mt-1 grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5">
         {payload.map((e) => (
@@ -460,7 +460,7 @@ function PaymentTooltip({ active, payload }: TooltipContentProps<ValueType, Name
   const p = active && payload?.[0] ? (payload[0].payload as PaymentPoint) : null;
   if (!p) return null;
   return (
-    <div className="rounded-lg border border-border bg-surface px-3 py-2 text-xs shadow-md">
+    <div className="rounded-xl border border-border-button-default bg-background-primary-default px-3 py-2 text-xs shadow-md">
       <p className="font-medium">
         Payment {p.number}, {formatDate(p.date)}
       </p>

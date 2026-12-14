@@ -3,7 +3,7 @@ import { SECONDARY_NAV } from '@/lib/nav';
 
 export function SiteFooter() {
   return (
-    <footer className="mt-16 border-t border-border bg-surface">
+    <footer className="mt-16 border-t border-border-button-default bg-surface">
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 text-sm sm:px-6 md:grid-cols-2">
         <nav aria-label="Secondary">
           <ul className="flex flex-wrap gap-x-5 gap-y-2">

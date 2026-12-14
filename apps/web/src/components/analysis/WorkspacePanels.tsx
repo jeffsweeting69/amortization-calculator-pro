@@ -18,7 +18,7 @@ import { Stat } from '@/components/calculator/Results';
 import { formToSearch, toEngineInput, type FormState } from '@/lib/form';
 import { formatDate, formatDuration, formatMoney, formatPercent } from '@/lib/format';
 
-const card = 'rounded-xl border border-border bg-surface p-5 shadow-xs';
+const card = 'rounded-3xl border border-border-button-default bg-background-primary-default p-5';
 const cell = 'px-2 py-1.5';
 const th = `${cell} font-medium`;
 
@@ -97,7 +97,7 @@ export function HousingResults({
   if (!outcome.ok)
     return (
       <section className={card} aria-labelledby="housing-heading">
-        <h2 id="housing-heading" className="text-base font-semibold">
+        <h2 id="housing-heading" className="text-title-3-semibold text-text-primary">
           Total monthly housing cost
         </h2>
         <ul className="mt-2 list-disc pl-5 text-sm text-error-ink" role="status">
@@ -118,7 +118,7 @@ export function HousingResults({
   ];
   return (
     <section className={card} aria-labelledby="housing-heading" data-testid="housing">
-      <h2 id="housing-heading" className="text-base font-semibold">
+      <h2 id="housing-heading" className="text-title-3-semibold text-text-primary">
         Total monthly housing cost
       </h2>
       <p className="num mt-1 text-3xl font-medium" data-testid="housing-total">
@@ -133,7 +133,7 @@ export function HousingResults({
         <caption className="sr-only">Monthly housing cost breakdown</caption>
         <tbody>
           {rows.map(([label, value], i) => (
-            <tr key={label} className={`border-t border-border ${i === 0 ? 'font-medium' : ''}`}>
+            <tr key={label} className={`border-t border-border-button-default ${i === 0 ? 'font-medium' : ''}`}>
               <th scope="row" className={`${cell} text-left font-normal`}>
                 {label}
               </th>
@@ -216,7 +216,7 @@ export function DownPaymentTable({ form }: { form: FormState }) {
   const current = d(form.downPayment || '0');
   return (
     <section className={card} aria-labelledby="down-heading">
-      <h2 id="down-heading" className="text-base font-semibold">
+      <h2 id="down-heading" className="text-title-3-semibold text-text-primary">
         Down payment options
       </h2>
       <p className="mt-1 text-sm text-muted">
@@ -260,7 +260,7 @@ export function DownPaymentTable({ form }: { form: FormState }) {
             {rows.map((r) => (
               <tr
                 key={r.pct}
-                className={`border-t border-border ${r.down.eq(current) ? 'bg-primary/5 font-medium' : ''}`}
+                className={`border-t border-border-button-default ${r.down.eq(current) ? 'bg-primary/5 font-medium' : ''}`}
               >
                 <th scope="row" className={`${cell} text-left font-normal`}>
                   {r.pct}% ({formatMoney(money(r.down), true)})
@@ -308,7 +308,7 @@ export function InterestPanel({ result }: { result: LoanResult }) {
     : d(s.totalInterest).div(s.totalPayments).times(100).toFixed(1);
   return (
     <section className={card} aria-labelledby="interest-heading" data-testid="interest-panel">
-      <h2 id="interest-heading" className="text-base font-semibold">
+      <h2 id="interest-heading" className="text-title-3-semibold text-text-primary">
         Interest on this loan
       </h2>
       <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -373,7 +373,7 @@ export function FrequencyTable({ form }: { form: FormState }) {
   }, [form]);
   return (
     <section className={card} aria-labelledby="freq-heading">
-      <h2 id="freq-heading" className="text-base font-semibold">
+      <h2 id="freq-heading" className="text-title-3-semibold text-text-primary">
         Payment frequency compared
       </h2>
       <p className="mt-1 text-sm text-muted">
@@ -415,7 +415,7 @@ export function FrequencyTable({ form }: { form: FormState }) {
               const s = r.result?.summary;
               const ppy = r.result ? FREQUENCIES[r.result.input.frequency].periodsPerYear : 0;
               return (
-                <tr key={r.key} className="border-t border-border">
+                <tr key={r.key} className="border-t border-border-button-default">
                   <th scope="row" className={`${cell} text-left font-normal font-sans`}>
                     {r.label}
                   </th>
@@ -472,7 +472,7 @@ export function TargetResult({ form }: { form: FormState }) {
   );
   if (!outcome)
     return (
-      <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted">
+      <p className="rounded-3xl border border-dashed border-border-button-default p-5 text-sm text-muted">
         Choose a payoff date to see the extra payment you need.
       </p>
     );
@@ -480,7 +480,7 @@ export function TargetResult({ form }: { form: FormState }) {
     return (
       <p
         role="status"
-        className="rounded-xl border border-error bg-error/5 p-5 text-sm text-error-ink"
+        className="rounded-3xl border border-error bg-error/5 p-5 text-sm text-error-ink"
       >
         {outcome.errors.map((e) => e.message).join('. ')}
       </p>
@@ -504,7 +504,7 @@ export function TargetResult({ form }: { form: FormState }) {
   };
   return (
     <section className={card} aria-labelledby="target-heading" data-testid="target-result">
-      <h2 id="target-heading" className="text-base font-semibold">
+      <h2 id="target-heading" className="text-title-3-semibold text-text-primary">
         To pay off by {formatDate(form.targetDate)}
       </h2>
       {outcome.alreadyMet ? (
@@ -553,7 +553,7 @@ export function AprNote({ result }: { result: LoanResult }) {
   const s = result.summary;
   const gap = s.aprPercent ? d(s.aprPercent).minus(s.noteRatePercent) : null;
   return (
-    <p className="rounded-xl border border-border bg-background p-4 text-sm" data-testid="apr-note">
+    <p className="rounded-2xl border border-border-button-default bg-background p-4 text-sm" data-testid="apr-note">
       {gap && gap.gt(0) ? (
         <>
           Fees put your APR <strong className="num">{gap.toFixed(3)} percentage points</strong>{' '}

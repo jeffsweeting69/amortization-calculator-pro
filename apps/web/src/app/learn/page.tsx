@@ -23,8 +23,8 @@ export default function LearnPage() {
       </div>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Guides">
         {TOPICS.map((t) => (
-          <li key={t.slug} className="rounded-xl border border-border bg-surface p-5 shadow-xs">
-            <h2 className="text-base font-semibold">
+          <li key={t.slug} className="rounded-3xl border border-border-button-default bg-background-primary-default p-5">
+            <h2 className="text-title-3-semibold text-text-primary">
               <Link
                 href={`/learn/${t.slug}/`}
                 className="text-primary underline-offset-2 hover:underline"

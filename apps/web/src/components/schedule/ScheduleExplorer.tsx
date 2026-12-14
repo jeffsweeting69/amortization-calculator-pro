@@ -58,7 +58,7 @@ function rowClass(r: ScheduleRow): string {
 }
 
 const cell = 'px-2 py-1.5';
-const card = 'rounded-xl border border-border bg-surface p-5 shadow-xs';
+const card = 'rounded-3xl border border-border-button-default bg-background-primary-default p-5';
 
 /**
  * The full amortization schedule. Every row is rendered (nothing is truncated); years can be
@@ -140,7 +140,7 @@ export function ScheduleExplorer({
   return (
     <section className={`${card} schedule-print`} aria-labelledby="schedule-heading">
       <details ref={detailsRef} open={defaultOpen} className="group">
-        <summary className="cursor-pointer text-base font-semibold" id="schedule-heading">
+        <summary className="cursor-pointer text-title-3-semibold text-text-primary" id="schedule-heading">
           Amortization schedule ({scheduledCount} payments
           {extraRows > 0
             ? `, ${extraRows} separate extra payment${extraRows === 1 ? '' : 's'}`
@@ -152,7 +152,7 @@ export function ScheduleExplorer({
           <div
             role="group"
             aria-label="Schedule view"
-            className="flex overflow-hidden rounded-md border border-border text-sm"
+            className="flex overflow-hidden rounded-lg border border-border-button-default text-sm"
           >
             {(
               [
@@ -211,14 +211,14 @@ export function ScheduleExplorer({
                 <button
                   type="button"
                   onClick={() => setCollapsed(new Set())}
-                  className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-primary/5"
+                  className="rounded-lg border border-border-button-default bg-background-primary-default text-text-primary shadow-xs hover:border-border-button-hover hover:bg-background-primary-hover px-3 py-1.5 text-sm"
                 >
                   Expand all
                 </button>
                 <button
                   type="button"
                   onClick={() => setCollapsed(new Set(years))}
-                  className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-primary/5"
+                  className="rounded-lg border border-border-button-default bg-background-primary-default text-text-primary shadow-xs hover:border-border-button-hover hover:bg-background-primary-hover px-3 py-1.5 text-sm"
                 >
                   Collapse all
                 </button>
@@ -227,7 +227,7 @@ export function ScheduleExplorer({
             <button
               type="button"
               onClick={printSchedule}
-              className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-primary/5"
+              className="rounded-lg border border-border-button-default bg-background-primary-default text-text-primary shadow-xs hover:border-border-button-hover hover:bg-background-primary-hover px-3 py-1.5 text-sm"
             >
               Print schedule
             </button>
@@ -242,7 +242,7 @@ export function ScheduleExplorer({
           shaded green.
         </p>
 
-        <div className="mt-2 max-h-[36rem] overflow-auto rounded-lg border border-border print:max-h-none print:overflow-visible">
+        <div className="mt-2 max-h-[36rem] overflow-auto rounded-2xl border border-border-button-default print:max-h-none print:overflow-visible">
           {view === 'payments' ? (
             <table
               className="w-full min-w-[60rem] border-collapse text-right text-xs"
@@ -291,7 +291,7 @@ export function ScheduleExplorer({
                         const open = !collapsed.has(y);
                         return (
                           <Fragment key={y}>
-                            <tr className="border-t border-border bg-background">
+                            <tr className="border-t border-border-button-default bg-background">
                               <th
                                 colSpan={columns.length}
                                 scope="rowgroup"
@@ -357,7 +357,7 @@ export function ScheduleExplorer({
                 {summaries.map((s) => (
                   <tr
                     key={s.period}
-                    className={`border-t border-border ${Number(s.additional) > 0 ? 'bg-warning/25' : ''}`}
+                    className={`border-t border-border-button-default ${Number(s.additional) > 0 ? 'bg-warning/25' : ''}`}
                   >
                     <th scope="row" className={`${cell} num font-medium`}>
                       {s.period}
@@ -383,7 +383,7 @@ export function ScheduleExplorer({
 
 function Row({ r, columns }: { r: ScheduleRow; columns: Column[] }) {
   return (
-    <tr className={`border-t border-border ${rowClass(r)}`}>
+    <tr className={`border-t border-border-button-default ${rowClass(r)}`}>
       {columns.map((c) => {
         switch (c.key) {
           case 'number':

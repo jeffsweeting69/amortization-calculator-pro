@@ -21,7 +21,7 @@ import { packRecord, unpackRecord, useUrlState } from '@/lib/urlState';
 /* Validated categorical order (dataviz checks, light surface): blue, orange, aqua, yellow. Orange,
    aqua and yellow are under 3:1 against white, so lines carry a legend and the table holds values. */
 const COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600'];
-const card = 'rounded-xl border border-border bg-surface p-5 shadow-xs';
+const card = 'rounded-3xl border border-border-button-default bg-background-primary-default p-5';
 const cell = 'px-2 py-1.5';
 
 type Structure = 'fixed' | 'interest-only' | 'balloon';
@@ -182,7 +182,7 @@ export function LoanComparison() {
               aria-labelledby={`loan-${i}-heading`}
               style={{ borderTop: `4px solid ${COLORS[i]}` }}
             >
-              <h2 id={`loan-${i}-heading`} className="text-base font-semibold">
+              <h2 id={`loan-${i}-heading`} className="text-title-3-semibold text-text-primary">
                 Loan {i + 1}
               </h2>
               <div className="mt-3 flex flex-col gap-3">
@@ -359,7 +359,7 @@ export function LoanComparison() {
                 loans: [...s.loans, { ...BLANK, name: `Loan ${s.loans.length + 1}` }],
               }))
             }
-            className="rounded-md border border-primary px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/5"
+            className="rounded-lg border border-border-button-default bg-background-primary-default text-text-primary shadow-xs hover:border-border-button-hover hover:bg-background-primary-hover px-3 py-1.5 text-body-medium"
           >
             Add a loan
           </button>
@@ -393,7 +393,7 @@ export function LoanComparison() {
       ) : (
         <p
           role="status"
-          className="rounded-xl border border-error bg-error/5 p-5 text-sm text-error-ink"
+          className="rounded-3xl border border-error bg-error/5 p-5 text-sm text-error-ink"
         >
           Check the highlighted fields to compare the loans.
         </p>
@@ -529,7 +529,7 @@ function ComparisonResults({
   return (
     <>
       <section className={card} aria-labelledby="cmp-heading">
-        <h2 id="cmp-heading" className="text-base font-semibold">
+        <h2 id="cmp-heading" className="text-title-3-semibold text-text-primary">
           Side by side
         </h2>
         <p className="mt-1 text-sm text-muted">
@@ -578,7 +578,7 @@ function ComparisonResults({
                   .map((r) => {
                     const best = r.best && metrics.length > 1 ? lowest(r.best) : -1;
                     return (
-                      <tr key={r.label} className="border-t border-border">
+                      <tr key={r.label} className="border-t border-border-button-default">
                         <th scope="row" className={`${cell} text-left font-normal text-muted`}>
                           {r.label}
                         </th>
@@ -610,7 +610,7 @@ function ComparisonResults({
         data-testid="chart-compare-balance"
       >
         <figcaption>
-          <h3 id="cmp-chart-title" className="text-base font-semibold">
+          <h3 id="cmp-chart-title" className="text-title-3-semibold text-text-primary">
             Balance over time
           </h3>
           <p className="mt-0.5 text-sm text-muted">
@@ -630,7 +630,7 @@ function ComparisonResults({
           <summary className="cursor-pointer font-medium text-primary">
             Show the data as a table
           </summary>
-          <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-border" tabIndex={0}>
+          <div className="mt-2 max-h-72 overflow-auto rounded-2xl border border-border-button-default" tabIndex={0}>
             <table className="w-full border-collapse text-right text-xs">
               <caption className="sr-only">Balance every 12 payments</caption>
               <thead className="sticky top-0 bg-background text-muted">
@@ -649,7 +649,7 @@ function ComparisonResults({
                 {chart
                   .filter((_, k) => k % 12 === 0)
                   .map((p) => (
-                    <tr key={String(p.k)} className="border-t border-border">
+                    <tr key={String(p.k)} className="border-t border-border-button-default">
                       <th scope="row" className="px-2 py-1 text-left font-normal">
                         {p.k}
                       </th>

@@ -19,9 +19,9 @@ import {
   type SavedScenario,
 } from '@/lib/storage';
 
-const card = 'rounded-xl border border-border bg-surface p-5 shadow-xs';
+const card = 'rounded-3xl border border-border-button-default bg-background-primary-default p-5';
 const button =
-  'rounded-md border border-primary px-3 py-1 text-sm font-medium text-primary hover:bg-primary/5 disabled:opacity-50';
+  'rounded-lg border border-border-button-default bg-background-primary-default text-text-primary shadow-xs hover:border-border-button-hover hover:bg-background-primary-hover px-3 py-1 text-body-medium disabled:opacity-50';
 const link = 'text-sm font-medium text-primary underline-offset-2 hover:underline';
 const danger = 'text-sm font-medium text-error-ink underline-offset-2 hover:underline';
 const cell = 'px-2 py-1.5';
@@ -148,7 +148,7 @@ export function SavedScenarios() {
       ) : null}
 
       <section className={card} aria-labelledby="saved-heading">
-        <h2 id="saved-heading" className="text-base font-semibold">
+        <h2 id="saved-heading" className="text-title-3-semibold text-text-primary">
           Your scenarios
         </h2>
         {loaded.state === 'loading' ? (
@@ -184,7 +184,7 @@ export function SavedScenarios() {
 
       {items.length ? (
         <section className={card} aria-labelledby="cmp-heading">
-          <h2 id="cmp-heading" className="text-base font-semibold">
+          <h2 id="cmp-heading" className="text-title-3-semibold text-text-primary">
             Compare saved loans
           </h2>
           <p className="mt-1 text-sm text-muted">
@@ -223,7 +223,7 @@ export function SavedScenarios() {
                       ['Paid off', (i) => formatDate(metrics[i]!.payoffDate)],
                     ] as [string, (i: number) => string][]
                   ).map(([label, value]) => (
-                    <tr key={label} className="border-t border-border">
+                    <tr key={label} className="border-t border-border-button-default">
                       <th scope="row" className={`${cell} text-left font-normal text-muted`}>
                         {label}
                       </th>
@@ -248,7 +248,7 @@ export function SavedScenarios() {
       ) : null}
 
       <section className={card} aria-labelledby="backup-heading">
-        <h2 id="backup-heading" className="text-base font-semibold">
+        <h2 id="backup-heading" className="text-title-3-semibold text-text-primary">
           Backup and restore
         </h2>
         <p className="mt-1 text-sm text-muted">
@@ -370,7 +370,7 @@ function ScenarioItem({
                     value={name}
                     maxLength={120}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-64 rounded-md border border-border px-2 py-1 text-sm font-normal"
+                    className="w-64 rounded-lg border border-border-button-default px-2 py-1 text-sm font-normal"
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-xs font-medium">
@@ -379,7 +379,7 @@ function ScenarioItem({
                     value={notes}
                     maxLength={1000}
                     onChange={(e) => setNotes(e.target.value)}
-                    className="w-64 rounded-md border border-border px-2 py-1 text-sm font-normal"
+                    className="w-64 rounded-lg border border-border-button-default px-2 py-1 text-sm font-normal"
                   />
                 </label>
                 <button type="submit" className={button}>

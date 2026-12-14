@@ -75,7 +75,7 @@ export function LandingPage({ landing: l, children }: { landing: Landing; childr
           </div>
         </section>
         <nav aria-label="Related" className="mt-8">
-          <h3 className="text-base font-semibold">Related</h3>
+          <h3 className="text-title-3-semibold text-text-primary">Related</h3>
           <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
             {l.related.map((r) => (
               <li key={r.href}>

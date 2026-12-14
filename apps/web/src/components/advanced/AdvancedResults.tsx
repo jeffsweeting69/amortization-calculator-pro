@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { highestPayment, type ScenarioColumn } from '@/lib/advanced';
 import { formatDate, formatMoney, formatPercent } from '@/lib/format';
 
-const card = 'rounded-xl border border-border bg-surface p-5 shadow-xs';
+const card = 'rounded-3xl border border-border-button-default bg-background-primary-default p-5';
 const cell = 'px-2 py-1.5';
 
 /** Every point where the payment changes, and why. */
@@ -14,14 +14,14 @@ export function PaymentChangesTable({ result }: { result: LoanResult }) {
   if (changes.length <= 1) return null;
   return (
     <section className={card} aria-labelledby="changes-heading">
-      <h2 id="changes-heading" className="text-base font-semibold">
+      <h2 id="changes-heading" className="text-title-3-semibold text-text-primary">
         When your payment changes
       </h2>
       <p className="mt-1 text-sm text-muted">
         The scheduled payment changes {changes.length - 1} time{changes.length === 2 ? '' : 's'}.
         The final payment may differ slightly so the balance ends at exactly $0.00.
       </p>
-      <div className="mt-3 max-h-80 overflow-auto rounded-lg border border-border" tabIndex={0}>
+      <div className="mt-3 max-h-80 overflow-auto rounded-2xl border border-border-button-default" tabIndex={0}>
         <table className="w-full border-collapse text-right text-sm" data-testid="payment-changes">
           <caption className="sr-only">Payment changes</caption>
           <thead className="sticky top-0 bg-background text-xs text-muted">
@@ -45,7 +45,7 @@ export function PaymentChangesTable({ result }: { result: LoanResult }) {
           </thead>
           <tbody>
             {changes.map((c) => (
-              <tr key={c.paymentNumber} className="border-t border-border">
+              <tr key={c.paymentNumber} className="border-t border-border-button-default">
                 <th scope="row" className={`${cell} num text-left font-normal`}>
                   {c.paymentNumber}
                 </th>
@@ -72,7 +72,7 @@ export function ArmAdjustmentsTable({ result }: { result: LoanResult }) {
   if (!adj.length) return null;
   return (
     <section className={card} aria-labelledby="arm-heading">
-      <h2 id="arm-heading" className="text-base font-semibold">
+      <h2 id="arm-heading" className="text-title-3-semibold text-text-primary">
         Rate adjustments
       </h2>
       <p className="mt-1 text-sm text-muted">
@@ -80,7 +80,7 @@ export function ArmAdjustmentsTable({ result }: { result: LoanResult }) {
         ranges from {formatPercent(result.summary.lowestRatePercent)} to{' '}
         {formatPercent(result.summary.highestRatePercent)}.
       </p>
-      <div className="mt-3 max-h-80 overflow-auto rounded-lg border border-border" tabIndex={0}>
+      <div className="mt-3 max-h-80 overflow-auto rounded-2xl border border-border-button-default" tabIndex={0}>
         <table className="w-full border-collapse text-right text-sm" data-testid="arm-adjustments">
           <caption className="sr-only">ARM rate adjustments</caption>
           <thead className="sticky top-0 bg-background text-xs text-muted">
@@ -104,7 +104,7 @@ export function ArmAdjustmentsTable({ result }: { result: LoanResult }) {
           </thead>
           <tbody className="num">
             {adj.map((a) => (
-              <tr key={a.paymentNumber} className="border-t border-border">
+              <tr key={a.paymentNumber} className="border-t border-border-button-default">
                 <th scope="row" className={`${cell} text-left font-normal whitespace-nowrap`}>
                   {formatDate(a.date)}
                 </th>
@@ -129,7 +129,7 @@ export function ScenarioTable({ columns, title }: { columns: ScenarioColumn[]; t
     c.outcome.ok && c.outcome.result.valid ? c.outcome.result : null,
   );
   const row = (label: string, pick: (r: LoanResult) => string) => (
-    <tr className="border-t border-border">
+    <tr className="border-t border-border-button-default">
       <th scope="row" className={`${cell} text-left font-normal text-muted`}>
         {label}
       </th>
@@ -142,7 +142,7 @@ export function ScenarioTable({ columns, title }: { columns: ScenarioColumn[]; t
   );
   return (
     <section className={card} aria-labelledby="scenario-heading">
-      <h2 id="scenario-heading" className="text-base font-semibold">
+      <h2 id="scenario-heading" className="text-title-3-semibold text-text-primary">
         {title}
       </h2>
       <div
@@ -195,7 +195,7 @@ export function StructuresNotice({ labels, search }: { labels: string[]; search:
   return (
     <p
       role="note"
-      className="rounded-xl border border-border bg-background p-4 text-sm"
+      className="rounded-2xl border border-border-button-default bg-background p-4 text-sm"
       data-testid="structures-notice"
     >
       This loan also includes: <strong>{labels.join(', ')}</strong>. Results on this page include
@@ -221,7 +221,7 @@ export function PaymentChangeNote({ result }: { result: LoanResult }) {
   const per = FREQUENCIES[result.input.frequency].label.toLowerCase();
   const times = s.paymentChanges.length - 1;
   return (
-    <p className="mt-2 text-sm text-white/85" data-testid="payment-change-note">
+    <p className="mt-2 text-sm text-white/90" data-testid="payment-change-note">
       This is your first {per} payment. It changes {times} time{times === 1 ? '' : 's'}, and ranges
       from <span className="num font-medium text-white">{formatMoney(low)}</span> to{' '}
       <span className="num font-medium text-white">{formatMoney(high)}</span>.

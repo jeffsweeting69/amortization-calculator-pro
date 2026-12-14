@@ -24,13 +24,13 @@ import {
   type TrackedPayment,
 } from '@/lib/storage';
 
-const card = 'rounded-xl border border-border bg-surface p-5 shadow-xs';
+const card = 'rounded-3xl border border-border-button-default bg-background-primary-default p-5';
 const button =
-  'rounded-md border border-primary px-3 py-1 text-sm font-medium text-primary hover:bg-primary/5 disabled:opacity-50';
+  'rounded-lg border border-border-button-default bg-background-primary-default text-text-primary shadow-xs hover:border-border-button-hover hover:bg-background-primary-hover px-3 py-1 text-body-medium disabled:opacity-50';
 const link = 'text-sm font-medium text-primary underline-offset-2 hover:underline';
 const danger = 'text-sm font-medium text-error-ink underline-offset-2 hover:underline';
 const cell = 'px-2 py-1.5';
-const input = 'w-full min-w-0 rounded border border-border bg-surface px-1.5 py-1 text-sm';
+const input = 'w-full min-w-0 rounded border border-border-button-default bg-surface px-1.5 py-1 text-sm';
 
 const COLORS = { projected: '#257de0', estimated: '#f47230', confirmed: '#00b894' };
 
@@ -138,7 +138,7 @@ export function PaymentTracker() {
             <select
               value={activeId ?? ''}
               onChange={(e) => select(e.target.value)}
-              className="rounded-md border border-border bg-surface px-2 py-1.5 text-sm font-normal"
+              className="rounded-lg border border-border-button-default bg-surface px-2 py-1.5 text-sm font-normal"
             >
               {trackers.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -388,7 +388,7 @@ function TrackerWorkspace({
                     </td>
                   );
                   return (
-                    <tr key={i} className="border-t border-border align-top">
+                    <tr key={i} className="border-t border-border-button-default align-top">
                       <td className={cell}>
                         <input
                           type="date"
@@ -480,7 +480,7 @@ function TrackerResults({ a }: { a: TrackerAnalysis }) {
     <>
       <div className="grid gap-4 lg:grid-cols-2">
         <section className={card} aria-labelledby="estimate-heading" data-testid="estimate-panel">
-          <h2 id="estimate-heading" className="text-base font-semibold">
+          <h2 id="estimate-heading" className="text-title-3-semibold text-text-primary">
             Estimated balance{' '}
             <span className="ml-1 rounded bg-background px-1.5 py-0.5 text-xs font-medium text-muted">
               Modeled
@@ -501,7 +501,7 @@ function TrackerResults({ a }: { a: TrackerAnalysis }) {
           </p>
         </section>
         <section className={card} aria-labelledby="confirmed-heading" data-testid="confirmed-panel">
-          <h2 id="confirmed-heading" className="text-base font-semibold">
+          <h2 id="confirmed-heading" className="text-title-3-semibold text-text-primary">
             Lender-confirmed balance{' '}
             <span className="ml-1 rounded bg-success/15 px-1.5 py-0.5 text-xs font-medium text-success-ink">
               From your statement
@@ -536,7 +536,7 @@ function TrackerResults({ a }: { a: TrackerAnalysis }) {
       </div>
 
       <section className={card} aria-labelledby="progress-heading">
-        <h2 id="progress-heading" className="text-base font-semibold">
+        <h2 id="progress-heading" className="text-title-3-semibold text-text-primary">
           Progress
         </h2>
         <dl className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="tracker-stats">
@@ -575,7 +575,7 @@ function TrackerResults({ a }: { a: TrackerAnalysis }) {
       {a.rows.length ? (
         <figure className={card} aria-labelledby="balance-chart-title" data-testid="tracker-chart">
           <figcaption>
-            <h3 id="balance-chart-title" className="text-base font-semibold">
+            <h3 id="balance-chart-title" className="text-title-3-semibold text-text-primary">
               Balance: projected, estimated and confirmed
             </h3>
             <p className="mt-0.5 text-sm text-muted">
@@ -608,7 +608,7 @@ function TrackerResults({ a }: { a: TrackerAnalysis }) {
 
       {a.rows.length ? (
         <section className={card} aria-labelledby="actual-heading">
-          <h2 id="actual-heading" className="text-base font-semibold">
+          <h2 id="actual-heading" className="text-title-3-semibold text-text-primary">
             Actual against projected
           </h2>
           {anyEstimated ? (
@@ -662,7 +662,7 @@ function TrackerResults({ a }: { a: TrackerAnalysis }) {
               </thead>
               <tbody>
                 {a.rows.map((r) => (
-                  <tr key={`${r.index}-${r.date}`} className="border-t border-border align-top">
+                  <tr key={`${r.index}-${r.date}`} className="border-t border-border-button-default align-top">
                     <td className={`${cell} text-left`}>{formatDate(r.date)}</td>
                     <td className={`${cell} num`}>{formatMoney(r.amount)}</td>
                     <td className={`${cell} num`}>

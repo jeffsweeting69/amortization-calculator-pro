@@ -14,7 +14,7 @@ export function CalculatorList({ items, label }: { items: CalculatorEntry[]; lab
   return (
     <ul aria-label={label} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {items.map((c) => (
-        <li key={c.name} className="rounded-xl border border-border bg-surface p-4 shadow-xs">
+        <li key={c.name} className="rounded-3xl border border-border-button-default bg-background-primary-default p-4">
           {c.href ? (
             <Link
               href={`${c.href}${search}`}
