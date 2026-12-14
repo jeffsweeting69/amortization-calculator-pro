@@ -4,7 +4,18 @@ import { PaymentChangeNote } from '@/components/advanced/AdvancedResults';
 import { balanceAfterPayment, FREQUENCIES, type LoanResult } from '@acp/engine';
 import { useId, useState } from 'react';
 import { formatDate, formatDuration, formatMoney, formatPercent } from '@/lib/format';
-import { boardCard as card } from './BoardFields';
+import {
+  RiArrowDownSLine,
+  RiCalculatorLine,
+  RiCheckboxCircleFill,
+  RiCloseCircleFill,
+  RiErrorWarningLine,
+  RiPercentLine,
+  RiPieChart2Line,
+  RiScales3Line,
+  RiShieldCheckLine,
+} from '@remixicon/react';
+import { BoardCardTitle, boardCard as card } from './BoardFields';
 
 export function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
@@ -45,9 +56,9 @@ export function SummaryGrid({ result }: { result: LoanResult }) {
   const hasBalloon = Number(s.balloonAmount) > 0;
   return (
     <section className={card} aria-labelledby="summary-heading">
-      <h2 id="summary-heading" className="mb-3 text-title-3-semibold text-text-primary">
+      <BoardCardTitle id="summary-heading" icon={RiCalculatorLine} className="mb-3">
         Loan totals
-      </h2>
+      </BoardCardTitle>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <Stat
           label="Amount borrowed"
@@ -97,9 +108,9 @@ export function RateComparison({ result }: { result: LoanResult }) {
   const s = result.summary;
   return (
     <section className={card} aria-labelledby="rates-heading">
-      <h2 id="rates-heading" className="mb-1 text-title-3-semibold text-text-primary">
+      <BoardCardTitle id="rates-heading" icon={RiPercentLine} className="mb-2">
         Note rate and APR
-      </h2>
+      </BoardCardTitle>
       <p className="mb-3 text-sm text-muted">
         The note rate sets your interest charges. The APR also counts fees, so it shows the yearly
         cost of credit.
@@ -138,9 +149,9 @@ export function FirstPaymentBreakdown({ result }: { result: LoanResult }) {
   const principalPct = Math.max(0, Math.min(100, (Number(f.principal) / total) * 100));
   return (
     <section className={card} aria-labelledby="first-heading">
-      <h2 id="first-heading" className="mb-1 text-title-3-semibold text-text-primary">
+      <BoardCardTitle id="first-heading" icon={RiPieChart2Line} className="mb-2">
         First payment, {formatDate(f.date)}
-      </h2>
+      </BoardCardTitle>
       <p className="mb-3 text-sm text-muted">
         Early payments are mostly interest because interest is charged on the full balance.
       </p>
@@ -183,9 +194,9 @@ export function BalanceLookup({ result }: { result: LoanResult }) {
   const row = clamped > 0 ? result.schedule[clamped - 1] : undefined;
   return (
     <section className={card} aria-labelledby={`${id}-h`}>
-      <h2 id={`${id}-h`} className="mb-3 text-title-3-semibold text-text-primary">
+      <BoardCardTitle id={`${id}-h`} icon={RiScales3Line} className="mb-3">
         Remaining balance
-      </h2>
+      </BoardCardTitle>
       <label htmlFor={id} className="text-sm font-medium">
         After payment number <span className="num">{clamped}</span> of {max}
         {row ? <span className="text-muted"> ({formatDate(row.date)})</span> : null}
@@ -217,16 +228,19 @@ export function Methodology({ result }: { result: LoanResult }) {
   const passed = result.invariants.filter((c) => c.passed).length;
   return (
     <section className={card} aria-labelledby="method-heading">
-      <h2 id="method-heading" className="mb-1 text-title-3-semibold text-text-primary">
+      <BoardCardTitle id="method-heading" icon={RiShieldCheckLine} className="mb-2">
         How this was calculated
-      </h2>
+      </BoardCardTitle>
       <p className="text-sm">
         <strong>{m.label}.</strong> {m.description}
       </p>
       {m.warnings.length ? (
         <ul className="mt-3 space-y-1 rounded-2xl border border-warning bg-warning/15 p-3 text-sm text-warning-ink">
           {m.warnings.map((w) => (
-            <li key={w}>{w}</li>
+            <li key={w} className="flex gap-2">
+              <RiErrorWarningLine className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span>{w}</span>
+            </li>
           ))}
         </ul>
       ) : null}
@@ -235,17 +249,38 @@ export function Methodology({ result }: { result: LoanResult }) {
           <li key={a}>{a}</li>
         ))}
       </ul>
-      <details className="mt-3 text-sm">
-        <summary
-          className="cursor-pointer font-medium text-success-ink"
-          data-testid="accuracy-summary"
-        >
-          {passed} of {result.invariants.length} accuracy checks passed
+      <details className="group mt-3 text-sm">
+        <summary className="flex cursor-pointer list-none items-center gap-1.5 font-medium text-success-ink [&::-webkit-details-marker]:hidden">
+          {passed === result.invariants.length ? (
+            <RiCheckboxCircleFill className="size-4 shrink-0" aria-hidden />
+          ) : (
+            <RiErrorWarningLine className="size-4 shrink-0" aria-hidden />
+          )}
+          <span data-testid="accuracy-summary">
+            {passed} of {result.invariants.length} accuracy checks passed
+          </span>
+          <RiArrowDownSLine
+            className="size-4 shrink-0 transition-transform group-open:rotate-180"
+            aria-hidden
+          />
         </summary>
         <ul className="mt-2 space-y-1">
           {result.invariants.map((c) => (
-            <li key={c.id} className={c.passed ? 'text-ink' : 'text-error-ink'}>
-              {c.passed ? 'Passed' : 'Failed'}: {c.description}
+            <li
+              key={c.id}
+              className={c.passed ? 'flex gap-1.5 text-ink' : 'flex gap-1.5 text-error-ink'}
+            >
+              {c.passed ? (
+                <RiCheckboxCircleFill
+                  className="mt-0.5 size-4 shrink-0 text-success-ink"
+                  aria-hidden
+                />
+              ) : (
+                <RiCloseCircleFill className="mt-0.5 size-4 shrink-0" aria-hidden />
+              )}
+              <span>
+                {c.passed ? 'Passed' : 'Failed'}: {c.description}
+              </span>
             </li>
           ))}
         </ul>
