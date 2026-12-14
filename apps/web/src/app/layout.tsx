@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   applicationName: 'Amortization Calculator Pro',
 };
 
-export const viewport: Viewport = { themeColor: '#006D77', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#155DFC', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
