@@ -555,14 +555,18 @@ def run(case):
             lump += recasts[ri][1]
             fee += recasts[ri][2]
             ri += 1
-        lump_applied = D(0) if last else min(lump, max(end, D(0)))
-        if lump_applied > 0:
+        # Daily simple interest: a recast lump sum also pays carried interest before principal.
+        lump_to_int = min(unpaid, lump) if daily and not last else D(0)
+        interest += lump_to_int
+        unpaid -= lump_to_int
+        lump_applied = D(0) if last else min(lump - lump_to_int, max(end, D(0)))
+        if lump_applied + lump_to_int > 0:
             end -= lump_applied
             if end > 0:
                 recast_pending = True
         else:
             fee = D(0)
-        row(j + 1, pay_date, bal, paid + to_int + extra + lump_applied + fee, interest, prin + extra + lump_applied, end, unpaid, fee)
+        row(j + 1, pay_date, bal, paid + to_int + extra + lump_to_int + lump_applied + fee, interest, prin + extra + lump_applied, end, unpaid, fee)
         bal = end
         if daily:
             last_actual = pay_date
@@ -646,6 +650,7 @@ CASES += [dict(PHASE3, **c) for c in [
     {"id": "p3-daily-simple-late-early", "loanAmount": "25000", "annualRatePercent": "7.9", "termMonths": 60, "accrualMethod": "daily-simple", "paymentDateChanges": [{"paymentNumber": 3, "date": "2026-04-20"}, {"paymentNumber": 4, "date": "2026-04-28"}, {"paymentNumber": 10, "date": "2026-11-11"}, {"paymentNumber": 60, "date": "2031-01-10"}]},
     {"id": "p3-daily-simple-unpaid", "loanAmount": "25000", "annualRatePercent": "7.9", "termMonths": 60, "accrualMethod": "daily-simple", "paymentSteps": [{"fromPayment": 1, "amount": "50"}, {"fromPayment": 7, "amount": "650"}]},
     {"id": "p3-daily-simple-extra-pays-unpaid", "loanAmount": "25000", "annualRatePercent": "7.9", "termMonths": 60, "accrualMethod": "daily-simple", "paymentSteps": [{"fromPayment": 1, "amount": "50"}, {"fromPayment": 7, "amount": "650"}], "recurringExtras": [{"amount": "120", "frequency": "per-payment", "startDate": "2026-05-01"}]},
+    {"id": "p3-daily-simple-recast-pays-unpaid", "loanAmount": "1000", "annualRatePercent": "0", "termMonths": 186, "accrualMethod": "daily-simple", "startDate": "2020-01-01", "firstPaymentDate": "2020-02-04", "rateChanges": [{"date": "2020-02-05", "ratePercent": "6.42"}], "rateChangePayment": "keep", "recasts": [{"date": "2020-02-04", "amount": "450"}, {"date": "2029-01-04", "amount": "550"}]},
     {"id": "p3-daily-simple-360-deferral", "loanAmount": "40000", "annualRatePercent": "6.25", "termMonths": 84, "accrualMethod": "daily-simple", "dayCount": "actual/360", "deferrals": [{"startDate": "2027-06-01", "months": 4}]},
     {"id": "p3-daily-simple-io", "loanAmount": "150000", "annualRatePercent": "8.5", "termMonths": 120, "accrualMethod": "daily-simple", "dayCount": "actual/actual", "interestOnlyMonths": 12},
     {"id": "p3-rate-change-and-on-date-extras", "loanAmount": "90000", "annualRatePercent": "6", "termMonths": 120, "accrualMethod": "actual-days", "extraApplication": "principal-on-date", "rateChanges": [{"date": "2027-05-20", "ratePercent": "7.1"}], "oneTimeExtras": [{"date": "2027-05-10", "amount": "5000"}, {"date": "2027-05-25", "amount": "3000"}]},

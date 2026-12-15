@@ -224,7 +224,10 @@ describe('Phase 3 structures keep every invariant', () => {
             .eq(0),
         ).toBe(true);
       }),
-      { numRuns: Number(process.env.PROPERTY_RUNS ?? 400) },
+      {
+        numRuns: Number(process.env.PROPERTY_RUNS ?? 400),
+        ...(process.env.SEED ? { seed: Number(process.env.SEED) } : {}),
+      },
     );
     expect(accepted).toBeGreaterThan(Number(process.env.PROPERTY_RUNS ?? 400) * 0.7);
   });
@@ -233,3 +236,33 @@ describe('Phase 3 structures keep every invariant', () => {
 function sumFees(rows: { fees: string }[]): ReturnType<typeof d> {
   return rows.reduce((a, r) => a.plus(r.fees), d(0));
 }
+
+describe('regressions found by the property test', () => {
+  it('a daily simple interest recast lump pays carried interest first (seed 502398934)', () => {
+    // 0% loan whose rate rises the day after the first payment while the payment is kept, so
+    // interest is carried unpaid; the second recast lump clears the loan and must clear that too.
+    const r = calculateLoan({
+      loanAmount: '1000.00',
+      annualRatePercent: '0.00',
+      termMonths: 186,
+      frequency: 'monthly',
+      accrualMethod: 'daily-simple',
+      dayCount: 'actual/365',
+      startDate: '2020-01-01',
+      firstPaymentDate: '2020-02-04',
+      rateChanges: [{ date: '2020-02-05', ratePercent: '6.42' }],
+      rateChangePayment: 'keep',
+      recasts: [
+        { date: '2020-02-04', amount: '450.00', fee: '0.00' },
+        { date: '2029-01-04', amount: '550.00', fee: '0.00' },
+      ],
+    });
+    if (!r.ok) throw new Error(JSON.stringify(r.errors));
+    expect(r.result.invariants.filter((c) => !c.passed)).toEqual([]);
+    const last = r.result.schedule.at(-1)!;
+    expect(last.endingBalance).toBe('0.00');
+    expect(last.unpaidInterest).toBe('0.00');
+    expect(last.interest).toBe('2.95');
+    expect(last.totalPayment).toBe('543.85');
+  });
+});

@@ -460,8 +460,15 @@ export function buildSchedule(input: LoanInput): RawSchedule {
       lump = lump.plus(r.amount);
       fee = fee.plus(r.fee);
     }
-    const lumpApplied = final ? ZERO : Decimal.min(lump, Decimal.max(ending, ZERO));
-    if (lumpApplied.gt(0)) {
+    // With daily simple interest, a recast lump sum also pays carried interest before principal,
+    // so a lump that clears the balance never leaves unpaid interest behind.
+    const lumpToInterest = daily && !final ? Decimal.min(unpaid, lump) : ZERO;
+    interest = interest.plus(lumpToInterest);
+    unpaid = unpaid.minus(lumpToInterest);
+    const lumpApplied = final
+      ? ZERO
+      : Decimal.min(lump.minus(lumpToInterest), Decimal.max(ending, ZERO));
+    if (lumpApplied.plus(lumpToInterest).gt(0)) {
       ending = ending.minus(lumpApplied);
       if (ending.gt(0)) recastPending = true;
     } else {
@@ -475,8 +482,13 @@ export function buildSchedule(input: LoanInput): RawSchedule {
       date: payDate,
       beginningBalance: balance,
       scheduledPayment: paid,
-      additionalPayment: extraToInterest.plus(extraApplied).plus(lumpApplied),
-      totalPayment: paid.plus(extraToInterest).plus(extraApplied).plus(lumpApplied).plus(fee),
+      additionalPayment: extraToInterest.plus(extraApplied).plus(lumpToInterest).plus(lumpApplied),
+      totalPayment: paid
+        .plus(extraToInterest)
+        .plus(extraApplied)
+        .plus(lumpToInterest)
+        .plus(lumpApplied)
+        .plus(fee),
       interest,
       principal: principal.plus(extraApplied).plus(lumpApplied),
       fees: fee,

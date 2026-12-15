@@ -263,6 +263,10 @@ against $2,679.58 with snowball and 56 months with minimums only.
   golden case (`p3-daily-simple-extra-pays-unpaid`).
 - A daily-interest export test used a term too short to carry unpaid interest; it now uses 30
   years.
+- The same gap existed for recast lump sums (CI seed 502398934: a 0% daily simple interest loan
+  whose rate rises with the payment kept, then a recast lump that clears the balance left a cent
+  of unpaid interest). Recast lump sums now also pay carried interest before principal, in the
+  engine and the Python reference, with a new golden case (`p3-daily-simple-recast-pays-unpaid`).
 
 ### Known limitations
 
