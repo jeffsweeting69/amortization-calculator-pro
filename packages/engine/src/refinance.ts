@@ -138,7 +138,11 @@ function mapCurrent(field: string) {
         : field;
 }
 
-/** Costs and the new loan amount. When costs are financed, points are charged on the larger amount. */
+/**
+ * Costs and the new loan amount. When costs are financed, points are charged on the larger amount.
+ * Origination fees and points are finance charges; third-party closing costs are not, so they stay
+ * out of the APR: paid in cash they are closing costs, financed they are part of the amount financed.
+ */
 function newAmounts(input: RefinanceInput, t: NewLoanTerms) {
   const base = d(input.current.balance).plus(t.cashOut).plus(t.otherFinanced);
   const fixed = d(t.originationFees).plus(t.closingCosts);
@@ -152,12 +156,27 @@ function newAmounts(input: RefinanceInput, t: NewLoanTerms) {
     points = roundMoney(base.times(rate));
   }
   const costs = fixed.plus(points);
+  const financeCharges = d(t.originationFees).plus(points);
+  const closing = d(t.closingCosts);
   return {
     base,
     points,
     costs,
     financed: t.financeCosts ? costs : ZERO,
     cash: t.financeCosts ? ZERO : costs,
+    engine: t.financeCosts
+      ? {
+          loanAmount: base.plus(closing),
+          originationFees: ZERO,
+          financedFees: financeCharges,
+          closingCosts: ZERO,
+        }
+      : {
+          loanAmount: base,
+          originationFees: financeCharges,
+          financedFees: ZERO,
+          closingCosts: closing,
+        },
   };
 }
 
@@ -170,13 +189,14 @@ function runOption(
   const a = newAmounts(input, t);
   const outcome = calculateLoan({
     loanType: 'fixed-installment',
-    loanAmount: money(a.base),
+    loanAmount: money(a.engine.loanAmount),
     annualRatePercent: t.ratePercent,
     termMonths: t.termMonths,
     startDate: input.closingDate,
     firstPaymentDate: firstPayment(input.closingDate),
-    originationFees: money(a.cash),
-    financedFees: money(a.financed),
+    originationFees: money(a.engine.originationFees),
+    financedFees: money(a.engine.financedFees),
+    closingCosts: money(a.engine.closingCosts),
   });
   if (!outcome.ok)
     return {

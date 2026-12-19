@@ -76,7 +76,10 @@ export interface LoanSummary {
   downPayment: string;
   financedFees: string;
   originationFees: string;
+  /** Origination and financed fees: the fees that are finance charges. */
   totalFees: string;
+  /** Third-party closing costs paid in cash: in the total cost, not in the APR or finance charge. */
+  closingCosts: string;
   /** Interest added to the balance during a grace period. */
   capitalizedInterest: string;
   /** Balance on the note: principal borrowed plus financed fees. */
@@ -97,7 +100,7 @@ export interface LoanSummary {
   totalPrincipal: string;
   totalInterest: string;
   totalPayments: string;
-  /** Everything paid to the lender: all payments plus fees paid at closing. */
+  /** Everything the loan costs: all payments plus fees and closing costs paid at closing. */
   totalLoanCost: string;
   /** Total loan cost plus the down payment. */
   totalCostWithDownPayment: string;

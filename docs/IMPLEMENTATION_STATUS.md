@@ -453,3 +453,5 @@ Launch, once the owner decides the items in [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLI
 - Daily simple interest: an extra payment applied on its own date now pays carried unpaid interest before principal, as the spec says (golden case p3-daily-simple-on-date-extra-pays-unpaid).
 - APR: odd-day interest under the standard method is a prepaid finance charge; a 6% loan with no fees shows 6.000% on every frequency. The form, loan comparison, frequency table, accelerated schedules and what-if biweekly keep the first payment one period after the start.
 - 30/360: whole-month periods count 30 days, so a payment due on the 29th to 31st no longer gets a 28-day February (golden cases monthly-30-360-due-31st and monthly-30-360-due-29th-leap).
+- Closing costs: new engine input `closingCosts` (third-party costs paid in cash) counts in total cost but not in the APR or finance charge. The refinance analysis and the loan comparison no longer treat closing costs as prepaid finance charges.
+- Negative amortization: the yearly payment adjustment moves toward the full payment by at most the cap in either direction (golden case p3-negam-rate-drop-payment-floor).

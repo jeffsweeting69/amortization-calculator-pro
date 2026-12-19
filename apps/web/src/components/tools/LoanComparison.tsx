@@ -126,10 +126,10 @@ function toInput(l: LoanSpec, start: string): LoanInputRaw {
         ? periodAfter(start, l.frequency as Frequency)
         : addMonths(start, 1),
     frequency: l.frequency as LoanInputRaw['frequency'],
-    // Closing costs and origination fees are both paid at closing, so both are prepaid finance charges.
-    originationFees: d(l.originationFees || '0')
-      .plus(l.closingCosts || '0')
-      .toString(),
+    // Origination fees are prepaid finance charges; third-party closing costs count in the total
+    // cost but stay out of the APR (Regulation Z).
+    originationFees: l.originationFees || '0',
+    closingCosts: l.closingCosts || '0',
     financedFees: l.financedFees,
     ...(l.structure === 'interest-only' ? { interestOnlyMonths: sy } : {}),
     ...(l.structure === 'balloon' ? { amortizationMonths: sy } : {}),

@@ -322,10 +322,11 @@ export function buildSchedule(input: LoanInput): RawSchedule {
         payment = full();
         rowEvents.push('recast');
       } else if (j % 12 === 0) {
-        const raised = roundMoney(
-          payment.times(d(1).plus(d(negAm.paymentIncreaseCapPercent).div(100))),
-        );
-        payment = Decimal.min(full(), raised);
+        // The payment moves toward the fully amortizing amount, by at most the cap either way.
+        const cap = d(negAm.paymentIncreaseCapPercent).div(100);
+        const raised = roundMoney(payment.times(d(1).plus(cap)));
+        const lowered = roundMoney(payment.times(d(1).minus(cap)));
+        payment = Decimal.max(lowered, Decimal.min(full(), raised));
         rowEvents.push('payment-adjustment');
       }
       scheduled = payment;

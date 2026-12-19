@@ -37,7 +37,12 @@ export function compareLoans(results: LoanResult[]): LoanMetrics[] {
   );
   const horizon = Math.max(...results.map((r) => r.summary.numberOfPayments));
   const pos = results.map((r) =>
-    positions(r, d(r.summary.originationFees).plus(r.summary.downPayment), ZERO, horizon),
+    positions(
+      r,
+      d(r.summary.originationFees).plus(r.summary.closingCosts).plus(r.summary.downPayment),
+      ZERO,
+      horizon,
+    ),
   );
   const sameFrequency = results.every((r) => r.input.frequency === results[0]!.input.frequency);
   return results.map((r, idx) => {
@@ -48,13 +53,15 @@ export function compareLoans(results: LoanResult[]): LoanMetrics[] {
     const interest = within.reduce((a, x) => a.plus(x.interest), ZERO);
     const fees = within.reduce((a, x) => a.plus(x.fees), ZERO);
     const balance = within.at(-1)?.endingBalance ?? r.schedule[0]?.beginningBalance ?? '0.00';
+    const atClosing = d(s.originationFees).plus(s.closingCosts);
     return {
       payment: s.paymentChanges.length > 1 ? s.initialPayment : s.regularPayment,
       totalInterest: s.totalInterest,
-      totalFees: s.totalFees,
+      // Fees here include third-party closing costs, which the APR leaves out.
+      totalFees: money(d(s.totalFees).plus(s.closingCosts)),
       totalLoanCost: s.totalLoanCost,
-      fiveYearCost: money(interest.plus(fees).plus(s.originationFees).plus(s.financedFees)),
-      fiveYearPayments: money(paid.plus(s.originationFees)),
+      fiveYearCost: money(interest.plus(fees).plus(atClosing).plus(s.financedFees)),
+      fiveYearPayments: money(paid.plus(atClosing)),
       balanceAfterFiveYears: balance,
       payoffDate: s.payoffDate,
       aprPercent: s.aprPercent,
