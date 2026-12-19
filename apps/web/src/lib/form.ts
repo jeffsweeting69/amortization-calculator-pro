@@ -1,5 +1,7 @@
 import {
   addMonths,
+  isValidIso,
+  periodAfter,
   type ExtraApplication,
   type ExtraFrequency,
   type FieldError,
@@ -200,6 +202,25 @@ export const LOAN_TYPE_PRESETS: Record<LoanType, { label: string; termYears: num
   'fixed-installment': { label: 'Fixed-rate installment loan', termYears: 5 },
   custom: { label: 'Custom loan', termYears: 5 },
 };
+
+/**
+ * Keeps the first payment one regular period after the start date when the start date or the
+ * payment frequency changes, unless the user has set a first payment date of their own.
+ * A first payment a month out on a weekly or yearly loan would otherwise model the wrong first period.
+ */
+export function withFirstPaymentKept(
+  form: FormState,
+  patch: Partial<FormState>,
+): Partial<FormState> {
+  if (patch.firstPaymentDate !== undefined) return patch;
+  if (patch.startDate === undefined && patch.frequency === undefined) return patch;
+  const regular =
+    isValidIso(form.startDate) &&
+    form.firstPaymentDate === periodAfter(form.startDate, form.frequency);
+  const start = patch.startDate ?? form.startDate;
+  if (!regular || !isValidIso(start)) return patch;
+  return { ...patch, firstPaymentDate: periodAfter(start, patch.frequency ?? form.frequency) };
+}
 
 /** Start today and pay one month later: used on first visit when the URL carries no loan. */
 export function todayDefaults(today: string): Pick<FormState, 'startDate' | 'firstPaymentDate'> {

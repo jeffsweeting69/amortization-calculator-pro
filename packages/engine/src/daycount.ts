@@ -1,5 +1,13 @@
 import { type Decimal, d } from './money';
-import { daysBetween, daysInMonth, isLeapYear, parseIso, toIso, type IsoDate } from './dates';
+import {
+  addMonths,
+  daysBetween,
+  daysInMonth,
+  isLeapYear,
+  parseIso,
+  toIso,
+  type IsoDate,
+} from './dates';
 
 /** Day-count conventions a lender may use to turn a date range into a fraction of a year. */
 export type DayCount = '30/360' | 'actual/365' | 'actual/360' | 'actual/actual';
@@ -11,10 +19,17 @@ export const DAY_COUNT_LABELS: Record<DayCount, string> = {
   'actual/actual': 'Actual/Actual (actual days over the actual length of each year)',
 };
 
-/** US 30/360 (bond basis) day count between two dates. */
+/**
+ * 30/360 day count between two dates. A span of whole months on a monthly due-date series
+ * (for example Jan 31 -> Feb 28 -> Mar 31, or Jan 30 -> Feb 28 -> Mar 30) counts 30 days a month,
+ * so a February period is never short. Any other span uses US 30/360 (bond basis).
+ */
 export function days30360(start: IsoDate, end: IsoDate): number {
   const a = parseIso(start);
   const b = parseIso(end);
+  const months = (b.y - a.y) * 12 + (b.m - a.m);
+  if (months >= 1 && (addMonths(start, months) === end || addMonths(end, -months) === start))
+    return 30 * months;
   let d1 = a.d;
   let d2 = b.d;
   const aLastFeb = a.m === 2 && d1 === daysInMonth(a.y, 2);

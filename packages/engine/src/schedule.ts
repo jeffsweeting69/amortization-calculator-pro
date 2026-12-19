@@ -395,6 +395,10 @@ export function buildSchedule(input: LoanInput): RawSchedule {
         done = true;
         break;
       }
+      // With daily simple interest, the extra pays interest still owed before principal.
+      const extraInterest = daily ? Decimal.min(unpaid, extra.amount) : ZERO;
+      unpaid = unpaid.minus(extraInterest);
+      const extraPrincipal = extra.amount.minus(extraInterest);
       push({
         paymentNumber: null,
         kind: 'extra',
@@ -403,10 +407,10 @@ export function buildSchedule(input: LoanInput): RawSchedule {
         scheduledPayment: ZERO,
         additionalPayment: extra.amount,
         totalPayment: extra.amount,
-        interest: ZERO,
-        principal: extra.amount,
+        interest: extraInterest,
+        principal: extraPrincipal,
         fees: ZERO,
-        endingBalance: balance.minus(extra.amount),
+        endingBalance: balance.minus(extraPrincipal),
         ratePercent: pct(rateAt(extra.date)),
         unpaidInterest: unpaid,
         events: [],

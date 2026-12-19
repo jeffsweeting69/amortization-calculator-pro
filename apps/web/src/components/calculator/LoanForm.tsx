@@ -9,7 +9,7 @@ import {
   RiSettings3Line,
 } from '@remixicon/react';
 import { BoardCardTitle, BoardIconTile, NativeField, TextInput, boardCard } from './BoardFields';
-import { LOAN_TYPE_PRESETS, type FormState } from '@/lib/form';
+import { LOAN_TYPE_PRESETS, withFirstPaymentKept, type FormState } from '@/lib/form';
 import { cx } from '@/utils/cx';
 
 interface LoanFormProps {
@@ -147,7 +147,9 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
                 value={form.startDate}
                 aria-describedby={p.describedBy}
                 aria-invalid={p.invalid || undefined}
-                onChange={(e) => onChange({ startDate: e.target.value })}
+                onChange={(e) =>
+                  onChange(withFirstPaymentKept(form, { startDate: e.target.value }))
+                }
                 className={p.className}
               />
             )}
@@ -177,7 +179,9 @@ export function LoanForm({ form, errors, onChange }: LoanFormProps) {
                 name="frequency"
                 value={form.frequency}
                 aria-describedby={p.describedBy}
-                onChange={(e) => onChange({ frequency: e.target.value as Frequency })}
+                onChange={(e) =>
+                  onChange(withFirstPaymentKept(form, { frequency: e.target.value as Frequency }))
+                }
                 className={p.className}
               >
                 {(Object.keys(FREQUENCIES) as Frequency[]).map((f) => (

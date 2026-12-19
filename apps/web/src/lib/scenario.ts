@@ -8,7 +8,7 @@ import {
   type LoanComparison,
   type LoanResult,
 } from '@acp/engine';
-import { hasPrepayments, toEngineInput, type FormState } from './form';
+import { hasPrepayments, toEngineInput, withFirstPaymentKept, type FormState } from './form';
 
 export interface Scenario {
   /** The loan as the user set it up, with any extra payments and payment strategy. */
@@ -65,6 +65,9 @@ export function computeScenario(form: FormState, withPrepayments = true): Scenar
       outcome = calculateLoan({
         ...toEngineInput(form, true),
         frequency: s.frequency,
+        firstPaymentDate:
+          withFirstPaymentKept(form, { frequency: s.frequency }).firstPaymentDate ??
+          form.firstPaymentDate,
         paymentOverride: acceleratedPayment,
       });
     }

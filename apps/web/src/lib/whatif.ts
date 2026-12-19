@@ -7,7 +7,7 @@ import {
   type FieldError,
   type LoanResult,
 } from '@acp/engine';
-import { toEngineInput, type FormState } from './form';
+import { toEngineInput, withFirstPaymentKept, type FormState } from './form';
 
 /**
  * A what-if scenario: a named set of changes applied to a copy of the original loan. Empty text
@@ -156,6 +156,8 @@ export function evaluateScenario(form: FormState, s: WhatIfScenario): WhatIfOutc
     input = {
       ...input,
       frequency: 'biweekly',
+      firstPaymentDate:
+        withFirstPaymentKept(f, { frequency: 'biweekly' }).firstPaymentDate ?? f.firstPaymentDate,
       paymentOverride: money(roundMoney(d(plain.result.summary.regularPayment).div(2), 'up')),
     };
   }
