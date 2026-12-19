@@ -103,8 +103,13 @@ export interface LoanSummary {
   totalCostWithDownPayment: string;
   /** Regulation Z amount financed: principal borrowed minus prepaid finance charges. */
   amountFinanced: string;
-  /** Regulation Z finance charge: interest plus all fees. */
+  /** Regulation Z finance charge: interest, all fees and prepaid interest. */
   financeCharge: string;
+  /**
+   * Interest for odd days before the first regular period (standard accrual only), collected at
+   * closing. Counted in the APR and finance charge; not part of the schedule or total interest.
+   */
+  prepaidInterest: string;
   noteRatePercent: string;
   /** The first scheduled payment (interest only, a starting payment, or the level payment). */
   initialPayment: string;

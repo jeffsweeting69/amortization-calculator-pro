@@ -44,7 +44,7 @@ Standard fixed-rate amortization (A), monthly interest accrual (C), actual-days 
 
 - Typing in the form before the page finishes loading (well under a second) can be overwritten when the page restores the loan from the URL.
 - Static HTML shows the example loan until JavaScript loads; a shared link's own numbers appear right after.
-- Standard method ignores odd days before the first period (disclosed on every result); use the 30/360 or actual-days method for loans that charge them.
+- Standard method does not put odd days before the first period in the schedule; their interest is shown as prepaid interest at closing and counted in the APR and finance charge. Use the 30/360 or actual-days method for loans that charge them with the first payment.
 - Per-period fees are not modeled yet (Phase 3).
 - No hosting or domain is set up yet.
 
@@ -447,3 +447,9 @@ Phase 6, Production readiness, after approval.
 ### Recommended next phase
 
 Launch, once the owner decides the items in [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).
+
+## Math review fixes (2026-12-19)
+
+- Daily simple interest: an extra payment applied on its own date now pays carried unpaid interest before principal, as the spec says (golden case p3-daily-simple-on-date-extra-pays-unpaid).
+- APR: odd-day interest under the standard method is a prepaid finance charge; a 6% loan with no fees shows 6.000% on every frequency. The form, loan comparison, frequency table, accelerated schedules and what-if biweekly keep the first payment one period after the start.
+- 30/360: whole-month periods count 30 days, so a payment due on the 29th to 31st no longer gets a 28-day February (golden cases monthly-30-360-due-31st and monthly-30-360-due-29th-leap).

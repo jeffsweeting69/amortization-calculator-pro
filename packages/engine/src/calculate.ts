@@ -1,8 +1,8 @@
 import { computeApr } from './apr';
 import { DAY_COUNT_LABELS } from './daycount';
-import { FREQUENCIES } from './frequency';
+import { FREQUENCIES, periodBefore } from './frequency';
 import { checkInvariants } from './invariants';
-import { Decimal, ZERO, d, money, sum } from './money';
+import { Decimal, ZERO, d, money, roundMoney, sum } from './money';
 import { buildSchedule, type RawRow } from './schedule';
 import type {
   LoanComparison,
@@ -116,7 +116,28 @@ export function calculateValidated(
   const rowInterest = sum(rows.map((r) => r.interest));
   const totalInterest = rowInterest.plus(schedule.capitalizedInterest);
   const totalLoanCost = totalPayments.plus(originationFees);
-  const amountFinanced = principalBorrowed.minus(originationFees);
+  // Standard accrual charges every period the same interest, so days between the start (or the
+  // end of a grace period) and one period before the first payment are not in the schedule.
+  // Lenders collect that interest at closing; Regulation Z counts it as a prepaid finance charge.
+  const oddDays =
+    input.accrualMethod === 'standard'
+      ? Math.max(
+          0,
+          daysBetween(
+            schedule.amortizationStart,
+            periodBefore(input.firstPaymentDate, input.frequency),
+          ),
+        )
+      : 0;
+  const prepaidInterest = roundMoney(
+    schedule.openingBalance
+      .plus(schedule.capitalizedInterest)
+      .times(schedule.annualRate)
+      .times(oddDays)
+      .div(365),
+    input.interestRounding,
+  );
+  const amountFinanced = principalBorrowed.minus(originationFees).minus(prepaidInterest);
 
   // APR describes the contract: computed without extra payments, recasts, early or late payment
   // dates, or a voluntary larger payment.
@@ -145,9 +166,9 @@ export function calculateValidated(
     `Interest is rounded to the cent each period (${input.interestRounding}); the regular payment is rounded ${input.paymentRounding === 'up' ? 'up' : 'to the nearest cent'}; the final payment is adjusted so the balance ends at exactly zero.`,
     'APR is computed with the actuarial method of Regulation Z, Appendix J, treating fees paid at closing and financed fees as prepaid finance charges.',
   ];
-  if (input.accrualMethod === 'standard') {
+  if (prepaidInterest.gt(0)) {
     assumptions.push(
-      'Odd days between the start date and one period before the first payment are not charged. Lenders usually collect them as prepaid interest at closing.',
+      `The ${oddDays} odd day(s) between the start date and one period before the first payment are charged as prepaid interest at closing (${money(prepaidInterest)}, at the note rate over a 365-day year). It is counted in the APR and the finance charge, not in the schedule.`,
     );
   }
   if (input.gracePeriodMonths > 0) {
@@ -316,7 +337,8 @@ export function calculateValidated(
       totalLoanCost: money(totalLoanCost),
       totalCostWithDownPayment: money(totalLoanCost.plus(input.downPayment)),
       amountFinanced: money(amountFinanced),
-      financeCharge: money(totalInterest.plus(totalFees)),
+      financeCharge: money(totalInterest.plus(totalFees).plus(prepaidInterest)),
+      prepaidInterest: money(prepaidInterest),
       noteRatePercent: percent(d(input.annualRatePercent), 3),
       initialPayment: money(scheduledRows[0]?.scheduledPayment ?? ZERO),
       paymentChanges: paymentChanges(scheduledRows),

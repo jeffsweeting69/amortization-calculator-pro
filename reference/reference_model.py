@@ -51,6 +51,10 @@ def schedule_dates(first: date, count: int, freq: str):
 
 
 def d30360(a: date, b: date) -> int:
+    # Whole months on a monthly due-date series count 30 days each (no short February).
+    months = 12 * (b.year - a.year) + (b.month - a.month)
+    if months >= 1 and (add_months(a, months, a.day) == b or add_months(b, -months, b.day) == a):
+        return 30 * months
     d1, d2 = a.day, b.day
     a_feb = a.month == 2 and d1 == calendar.monthrange(a.year, 2)[1]
     b_feb = b.month == 2 and d2 == calendar.monthrange(b.year, 2)[1]
@@ -525,8 +529,11 @@ def run(case):
                 unpaid = D(0)
                 finished = True
                 break
-            row("x", xdate, bal, xamt, D(0), xamt, bal - xamt, unpaid, D(0))
-            bal -= xamt
+            # Daily simple interest: the extra pays carried unpaid interest before principal.
+            x_int = min(unpaid, xamt) if daily else D(0)
+            unpaid -= x_int
+            row("x", xdate, bal, xamt, x_int, xamt - x_int, bal - (xamt - x_int), unpaid, D(0))
+            bal -= xamt - x_int
         if finished:
             break
         if date_based:
@@ -597,6 +604,8 @@ CASES = [
     {"id": "actual-360-short-first", "loanAmount": "18000", "annualRatePercent": "6.9", "termMonths": 48, "accrualMethod": "actual-days", "dayCount": "actual/360", "startDate": "2026-01-25", "firstPaymentDate": "2026-02-10"},
     {"id": "actual-actual-leap-year", "loanAmount": "60000", "annualRatePercent": "5.75", "termMonths": 84, "accrualMethod": "actual-days", "dayCount": "actual/actual", "startDate": "2027-11-30", "firstPaymentDate": "2027-12-31"},
     {"id": "actual-days-30-360-dc", "loanAmount": "9000", "annualRatePercent": "13", "termMonths": 24, "accrualMethod": "actual-days", "dayCount": "30/360", "startDate": "2026-01-31", "firstPaymentDate": "2026-02-28"},
+    {"id": "monthly-30-360-due-31st", "loanAmount": "300000", "annualRatePercent": "6", "termMonths": 360, "accrualMethod": "monthly-30-360", "startDate": "2025-12-31", "firstPaymentDate": "2026-01-31"},
+    {"id": "monthly-30-360-due-29th-leap", "loanAmount": "50000", "annualRatePercent": "7", "termMonths": 60, "accrualMethod": "monthly-30-360", "startDate": "2027-12-29", "firstPaymentDate": "2028-01-29"},
     {"id": "student-grace-6m", "loanAmount": "27000", "annualRatePercent": "6.53", "termMonths": 120, "gracePeriodMonths": 6, "startDate": "2026-06-01", "firstPaymentDate": "2027-01-01"},
     {"id": "grace-actual-days", "loanAmount": "15000", "annualRatePercent": "9.5", "termMonths": 60, "gracePeriodMonths": 3, "accrualMethod": "actual-days", "dayCount": "actual/365", "startDate": "2026-01-15", "firstPaymentDate": "2026-05-15"},
     {"id": "payment-round-up", "loanAmount": "1000", "annualRatePercent": "0", "termMonths": 3, "paymentRounding": "up", "startDate": "2026-01-01", "firstPaymentDate": "2026-02-01"},
@@ -651,6 +660,7 @@ CASES += [dict(PHASE3, **c) for c in [
     {"id": "p3-daily-simple-unpaid", "loanAmount": "25000", "annualRatePercent": "7.9", "termMonths": 60, "accrualMethod": "daily-simple", "paymentSteps": [{"fromPayment": 1, "amount": "50"}, {"fromPayment": 7, "amount": "650"}]},
     {"id": "p3-daily-simple-extra-pays-unpaid", "loanAmount": "25000", "annualRatePercent": "7.9", "termMonths": 60, "accrualMethod": "daily-simple", "paymentSteps": [{"fromPayment": 1, "amount": "50"}, {"fromPayment": 7, "amount": "650"}], "recurringExtras": [{"amount": "120", "frequency": "per-payment", "startDate": "2026-05-01"}]},
     {"id": "p3-daily-simple-recast-pays-unpaid", "loanAmount": "1000", "annualRatePercent": "0", "termMonths": 186, "accrualMethod": "daily-simple", "startDate": "2020-01-01", "firstPaymentDate": "2020-02-04", "rateChanges": [{"date": "2020-02-05", "ratePercent": "6.42"}], "rateChangePayment": "keep", "recasts": [{"date": "2020-02-04", "amount": "450"}, {"date": "2029-01-04", "amount": "550"}]},
+    {"id": "p3-daily-simple-on-date-extra-pays-unpaid", "loanAmount": "25000", "annualRatePercent": "7.9", "termMonths": 60, "accrualMethod": "daily-simple", "extraApplication": "principal-on-date", "paymentSteps": [{"fromPayment": 1, "amount": "50"}, {"fromPayment": 7, "amount": "650"}], "oneTimeExtras": [{"date": "2026-04-15", "amount": "100"}, {"date": "2026-06-10", "amount": "2000"}]},
     {"id": "p3-daily-simple-360-deferral", "loanAmount": "40000", "annualRatePercent": "6.25", "termMonths": 84, "accrualMethod": "daily-simple", "dayCount": "actual/360", "deferrals": [{"startDate": "2027-06-01", "months": 4}]},
     {"id": "p3-daily-simple-io", "loanAmount": "150000", "annualRatePercent": "8.5", "termMonths": 120, "accrualMethod": "daily-simple", "dayCount": "actual/actual", "interestOnlyMonths": 12},
     {"id": "p3-rate-change-and-on-date-extras", "loanAmount": "90000", "annualRatePercent": "6", "termMonths": 120, "accrualMethod": "actual-days", "extraApplication": "principal-on-date", "rateChanges": [{"date": "2027-05-20", "ratePercent": "7.1"}], "oneTimeExtras": [{"date": "2027-05-10", "amount": "5000"}, {"date": "2027-05-25", "amount": "3000"}]},

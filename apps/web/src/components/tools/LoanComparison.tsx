@@ -6,7 +6,10 @@ import {
   calculateLoan,
   compareLoans,
   d,
+  FREQUENCIES,
+  periodAfter,
   type FieldError,
+  type Frequency,
   type LoanInputRaw,
   type LoanMetrics,
   type LoanResult,
@@ -117,7 +120,11 @@ function toInput(l: LoanSpec, start: string): LoanInputRaw {
     ...(l.apr.trim() ? { statedAprPercent: l.apr } : {}),
     termMonths: Number.isFinite(years) ? Math.round(years * 12) : NaN,
     startDate: start,
-    firstPaymentDate: addMonths(start, 1),
+    // The first payment is one regular period after the start, whatever the frequency.
+    firstPaymentDate:
+      l.frequency in FREQUENCIES
+        ? periodAfter(start, l.frequency as Frequency)
+        : addMonths(start, 1),
     frequency: l.frequency as LoanInputRaw['frequency'],
     // Closing costs and origination fees are both paid at closing, so both are prepaid finance charges.
     originationFees: d(l.originationFees || '0')
@@ -630,7 +637,10 @@ function ComparisonResults({
           <summary className="cursor-pointer font-medium text-primary">
             Show the data as a table
           </summary>
-          <div className="mt-2 max-h-72 overflow-auto rounded-2xl border border-border-button-default" tabIndex={0}>
+          <div
+            className="mt-2 max-h-72 overflow-auto rounded-2xl border border-border-button-default"
+            tabIndex={0}
+          >
             <table className="w-full border-collapse text-right text-xs">
               <caption className="sr-only">Balance every 12 payments</caption>
               <thead className="sticky top-0 bg-background text-muted">

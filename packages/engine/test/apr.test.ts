@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateLoan, computeApr, paymentDates, unitTime, type Frequency } from '../src';
+import { calculateLoan, computeApr, d, paymentDates, unitTime, type Frequency } from '../src';
 
 /**
  * Regulation Z, Appendix J, paragraph (c)(1) examples (i) to (v): single advance,
@@ -125,6 +125,51 @@ describe('APR from the loan calculator', () => {
     expect(r.result.summary.amountFinanced).toBe('196000.00');
     expect(Number(r.result.summary.aprPercent)).toBeGreaterThan(6.17);
     expect(Number(r.result.summary.aprPercent)).toBeLessThan(6.21);
+  });
+
+  it('equals the note rate on every frequency when the first period is a regular one', () => {
+    const firsts: Record<Frequency, string> = {
+      weekly: '2026-01-08',
+      biweekly: '2026-01-15',
+      semimonthly: '2026-01-16',
+      monthly: '2026-02-01',
+      quarterly: '2026-04-01',
+      semiannual: '2026-07-01',
+      annual: '2027-01-01',
+    };
+    for (const [frequency, firstPaymentDate] of Object.entries(firsts)) {
+      const r = calculateLoan({
+        loanAmount: '300000',
+        annualRatePercent: '6',
+        termMonths: 360,
+        frequency,
+        startDate: '2026-01-01',
+        firstPaymentDate,
+      });
+      if (!r.ok) throw new Error(frequency);
+      expect(r.result.summary.aprPercent, frequency).toBe('6.000');
+      expect(r.result.summary.prepaidInterest, frequency).toBe('0.00');
+    }
+  });
+
+  it('counts interest for odd days before the first period as a prepaid finance charge', () => {
+    const r = calculateLoan({
+      loanAmount: '300000',
+      annualRatePercent: '6',
+      termMonths: 360,
+      startDate: '2026-01-15',
+      firstPaymentDate: '2026-03-01',
+    });
+    if (!r.ok) throw new Error('invalid');
+    const s = r.result.summary;
+    // 17 days (Jan 15 to Feb 1) at 6% over 365 days on 300,000.
+    expect(s.prepaidInterest).toBe('838.36');
+    expect(s.amountFinanced).toBe('299161.64');
+    // Total of payments = amount financed + finance charge (Regulation Z).
+    expect(d(s.amountFinanced).plus(s.financeCharge).eq(s.totalPayments)).toBe(true);
+    // Without the prepaid interest the long first period pulled the APR down to 5.974%.
+    expect(s.aprPercent).toBe('6.000');
+    expect(r.result.methodology.assumptions.some((a) => a.includes('838.36'))).toBe(true);
   });
 
   it('is zero for an interest-free loan without fees', () => {

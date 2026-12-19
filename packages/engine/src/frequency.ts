@@ -65,3 +65,21 @@ export function paymentDate(first: IsoDate, index: number, frequency: Frequency)
 export function paymentDates(first: IsoDate, count: number, frequency: Frequency): IsoDate[] {
   return Array.from({ length: count }, (_, i) => paymentDate(first, i, frequency));
 }
+
+/** The due date one regular period after `date`, as the second payment of a series starting there. */
+export function periodAfter(date: IsoDate, frequency: Frequency): IsoDate {
+  return paymentDate(date, 1, frequency);
+}
+
+/** The date one regular period before the due date `first`: where its regular period starts. */
+export function periodBefore(first: IsoDate, frequency: Frequency): IsoDate {
+  const info = FREQUENCIES[frequency];
+  if (info.days !== undefined) return addDays(first, -info.days);
+  if (info.months !== undefined)
+    return addMonths(first, -info.months, isLastDayOfMonth(first) ? 31 : parseIso(first).d);
+  // Semimonthly: the 16th -> the 1st; the 1st -> the 16th of the month before.
+  const { y, m, d } = parseIso(first);
+  if (d > 15) return toIso({ y, m, d: d - 15 });
+  const prev = parseIso(addMonths(toIso({ y, m, d: 1 }), -1, 1));
+  return toIso({ y: prev.y, m: prev.m, d: Math.min(d + 15, daysInMonth(prev.y, prev.m)) });
+}

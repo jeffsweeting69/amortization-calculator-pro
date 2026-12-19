@@ -50,7 +50,9 @@ interest_k = round(B_{k-1} x rate x num_k / den_k, interestRounding), division p
 | monthly-30-360 | US 30/360 days between due dates / 360                             |
 | actual-days    | Day count between due dates (first period from start or grace end) |
 
-US 30/360: D1 = 31 -> 30; D2 = 31 and D1 >= 30 -> 30; last day of February treated as 30 when
+30/360: a span of whole months on a monthly due-date series (Jan 31 -> Feb 28 -> Mar 31, Jan 29 ->
+Feb 28 -> Mar 29) counts 30 days a month, so February is never a short period. Any other span
+uses US 30/360: D1 = 31 -> 30; D2 = 31 and D1 >= 30 -> 30; last day of February treated as 30 when
 paired with another last-of-February. Actual/Actual is ISDA: days in each calendar year divided
 by that year's length.
 
@@ -84,6 +86,13 @@ remainder in days / 30 (monthly), 30-day months / 15 (semimonthly), days / 30k (
 periods), days / 7 or 14 (weekly, biweekly), months / 12 or days / 365 (annual). Solve
 amount financed = sum P_j / ((1 + f_j i)(1 + i)^t_j) for i by bisection; APR = i x unit-periods
 per year, reported to 3 decimals. APR = 0 when payments do not exceed the amount financed.
+
+Prepaid interest (standard method only): the schedule charges every period the same interest, so
+the odd days from the start (or grace end) to one period before the first payment are charged at
+closing: round(opening balance x rate x days / 365). It is a prepaid finance charge: amount
+financed = principal - fees paid at closing - prepaid interest, and the finance charge includes it.
+The form keeps the first payment one regular period after the start date when the start date or
+frequency changes, unless the user set a first payment date of their own.
 
 ## Extra payments
 

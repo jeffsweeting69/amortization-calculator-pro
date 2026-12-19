@@ -15,7 +15,7 @@ import Link from 'next/link';
 import { useMemo } from 'react';
 import { DateInput, Section, Text, type EditorProps } from '@/components/advanced/Editors';
 import { Stat } from '@/components/calculator/Results';
-import { formToSearch, toEngineInput, type FormState } from '@/lib/form';
+import { formToSearch, toEngineInput, withFirstPaymentKept, type FormState } from '@/lib/form';
 import { formatDate, formatDuration, formatMoney, formatPercent } from '@/lib/format';
 
 const card = 'rounded-3xl border border-border-button-default bg-background-primary-default p-5';
@@ -133,7 +133,10 @@ export function HousingResults({
         <caption className="sr-only">Monthly housing cost breakdown</caption>
         <tbody>
           {rows.map(([label, value], i) => (
-            <tr key={label} className={`border-t border-border-button-default ${i === 0 ? 'font-medium' : ''}`}>
+            <tr
+              key={label}
+              className={`border-t border-border-button-default ${i === 0 ? 'font-medium' : ''}`}
+            >
               <th scope="row" className={`${cell} text-left font-normal`}>
                 {label}
               </th>
@@ -357,16 +360,23 @@ export function FrequencyTable({ form }: { form: FormState }) {
       if (row.key === 'accelerated-biweekly' || row.key === 'accelerated-weekly') {
         if (!monthly.ok) return { ...row, result: null };
         const div = row.key === 'accelerated-biweekly' ? 2 : 4;
+        const frequency = row.key === 'accelerated-biweekly' ? 'biweekly' : 'weekly';
         out = calculateLoan({
-          ...toEngineInput({ ...form, strategy: 'none' }, false),
-          frequency: row.key === 'accelerated-biweekly' ? 'biweekly' : 'weekly',
+          ...toEngineInput(
+            { ...form, strategy: 'none', ...withFirstPaymentKept(form, { frequency }) },
+            false,
+          ),
+          frequency,
           paymentOverride: money(
             roundMoney(d(monthly.result.summary.regularPayment).div(div), 'up'),
           ),
         });
       } else
         out = calculateLoan(
-          toEngineInput({ ...form, frequency: row.key, strategy: 'none' }, false),
+          toEngineInput(
+            { ...form, strategy: 'none', ...withFirstPaymentKept(form, { frequency: row.key }) },
+            false,
+          ),
         );
       return { ...row, result: out.ok && out.result.valid ? out.result : null };
     });
@@ -553,7 +563,10 @@ export function AprNote({ result }: { result: LoanResult }) {
   const s = result.summary;
   const gap = s.aprPercent ? d(s.aprPercent).minus(s.noteRatePercent) : null;
   return (
-    <p className="rounded-2xl border border-border-button-default bg-background p-4 text-sm" data-testid="apr-note">
+    <p
+      className="rounded-2xl border border-border-button-default bg-background p-4 text-sm"
+      data-testid="apr-note"
+    >
       {gap && gap.gt(0) ? (
         <>
           Fees put your APR <strong className="num">{gap.toFixed(3)} percentage points</strong>{' '}

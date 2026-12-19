@@ -77,10 +77,7 @@ export function SummaryGrid({ result }: { result: LoanResult }) {
           value={formatMoney(s.totalLoanCost)}
           note="Payments plus fees paid at closing"
         />
-        <Stat
-          label="Cost including down payment"
-          value={formatMoney(s.totalCostWithDownPayment)}
-        />
+        <Stat label="Cost including down payment" value={formatMoney(s.totalCostWithDownPayment)} />
         <Stat label="Number of payments" value={String(s.numberOfPayments)} />
         <Stat label="Payoff date" value={formatDate(s.payoffDate)} />
         <Stat
@@ -131,12 +128,20 @@ export function RateComparison({ result }: { result: LoanResult }) {
         <Stat
           label="Amount financed"
           value={formatMoney(s.amountFinanced)}
-          note="Amount borrowed minus fees paid at closing"
+          note={
+            Number(s.prepaidInterest) > 0
+              ? 'Amount borrowed minus fees and prepaid interest paid at closing'
+              : 'Amount borrowed minus fees paid at closing'
+          }
         />
         <Stat
           label="Finance charge"
           value={formatMoney(s.financeCharge)}
-          note="Interest plus all fees"
+          note={
+            Number(s.prepaidInterest) > 0
+              ? `Interest plus all fees, including ${formatMoney(s.prepaidInterest)} of prepaid interest for the days before the first period`
+              : 'Interest plus all fees'
+          }
         />
       </dl>
     </section>
