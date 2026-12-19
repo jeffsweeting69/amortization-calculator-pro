@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { calculateLoan, computeApr, d, paymentDates, unitTime, type Frequency } from '../src';
+import {
+  analyzeRefinance,
+  calculateLoan,
+  computeApr,
+  d,
+  paymentDates,
+  unitTime,
+  type Frequency,
+} from '../src';
 
 /**
  * Regulation Z, Appendix J, paragraph (c)(1) examples (i) to (v): single advance,
@@ -195,5 +203,58 @@ describe('APR from the loan calculator', () => {
     expect(r.ok && r.result.methodology.warnings.some((w) => w.includes('APR you entered'))).toBe(
       true,
     );
+  });
+});
+
+describe('third-party closing costs', () => {
+  const base = {
+    loanAmount: '200000',
+    annualRatePercent: '6',
+    termMonths: 360,
+    startDate: '2026-01-01',
+    firstPaymentDate: '2026-02-01',
+  };
+
+  it('count in the total cost but not in the APR or finance charge', () => {
+    const plain = calculateLoan(base);
+    const r = calculateLoan({ ...base, closingCosts: '3500' });
+    if (!plain.ok || !r.ok) throw new Error('invalid');
+    expect(r.result.summary.aprPercent).toBe('6.000');
+    expect(r.result.summary.financeCharge).toBe(plain.result.summary.financeCharge);
+    expect(r.result.summary.amountFinanced).toBe('200000.00');
+    expect(
+      d(r.result.summary.totalLoanCost).minus(plain.result.summary.totalLoanCost).toFixed(2),
+    ).toBe('3500.00');
+  });
+
+  it('stay out of the refinance APR, paid in cash or financed', () => {
+    for (const financeCosts of [false, true]) {
+      const a = analyzeRefinance({
+        current: { balance: '250000', ratePercent: '7', remainingMonths: 300 },
+        closingDate: '2026-01-01',
+        newLoan: { ratePercent: '6', termMonths: 360, closingCosts: '4000', financeCosts },
+      });
+      if (!a.ok) throw new Error('invalid');
+      const o = a.analysis.options[0]!;
+      expect(o.result.summary.aprPercent, String(financeCosts)).toBe('6.000');
+      expect(o.refinanceCosts).toBe('4000.00');
+      expect(o.newLoanAmount).toBe(financeCosts ? '254000.00' : '250000.00');
+    }
+  });
+
+  it('origination fees and points still raise the refinance APR', () => {
+    const a = analyzeRefinance({
+      current: { balance: '250000', ratePercent: '7', remainingMonths: 300 },
+      closingDate: '2026-01-01',
+      newLoan: {
+        ratePercent: '6',
+        termMonths: 360,
+        closingCosts: '4000',
+        originationFees: '1000',
+        pointsPercent: '1',
+      },
+    });
+    if (!a.ok) throw new Error('invalid');
+    expect(Number(a.analysis.options[0]!.result.summary.aprPercent)).toBeGreaterThan(6.1);
   });
 });

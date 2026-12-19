@@ -172,6 +172,11 @@ export const loanInputSchema = z
     originationFees: amount('Origination fees').default('0'),
     /** Fees added to the loan balance. */
     financedFees: amount('Financed fees').default('0'),
+    /**
+     * Third-party closing costs paid in cash (title, appraisal, recording and the like). Part of the
+     * cost of the loan, but not a finance charge under Regulation Z, so they stay out of the APR.
+     */
+    closingCosts: amount('Closing costs').default('0'),
     /** Lump sum due with the last payment. 0 means a fully amortizing loan. */
     balloonAmount: amount('Balloon payment').default('0'),
     /** Months after the start date with no payments due; interest accrues and is added to the balance. */
@@ -221,6 +226,7 @@ export const loanInputSchema = z
       v.downPayment,
       v.originationFees,
       v.financedFees,
+      v.closingCosts,
       v.balloonAmount,
     ];
     if (!amounts.every((a) => DECIMAL.test(a))) return; // Field-level errors already reported.

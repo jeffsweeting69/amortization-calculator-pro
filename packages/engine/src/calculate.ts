@@ -115,7 +115,8 @@ export function calculateValidated(
   const totalPayments = sum(rows.map((r) => r.totalPayment));
   const rowInterest = sum(rows.map((r) => r.interest));
   const totalInterest = rowInterest.plus(schedule.capitalizedInterest);
-  const totalLoanCost = totalPayments.plus(originationFees);
+  const closingCosts = d(input.closingCosts);
+  const totalLoanCost = totalPayments.plus(originationFees).plus(closingCosts);
   // Standard accrual charges every period the same interest, so days between the start (or the
   // end of a grace period) and one period before the first payment are not in the schedule.
   // Lenders collect that interest at closing; Regulation Z counts it as a prepaid finance charge.
@@ -171,6 +172,11 @@ export function calculateValidated(
       `The ${oddDays} odd day(s) between the start date and one period before the first payment are charged as prepaid interest at closing (${money(prepaidInterest)}, at the note rate over a 365-day year). It is counted in the APR and the finance charge, not in the schedule.`,
     );
   }
+  if (closingCosts.gt(0)) {
+    assumptions.push(
+      `Closing costs of ${money(closingCosts)} paid to third parties (title, appraisal and the like) are counted in the total cost but not in the APR or the finance charge, as Regulation Z leaves them out.`,
+    );
+  }
   if (input.gracePeriodMonths > 0) {
     assumptions.push(
       `No payments are due for the first ${input.gracePeriodMonths} months. Interest accrues on the balance during that time and is added to it when the grace period ends.`,
@@ -214,7 +220,7 @@ export function calculateValidated(
   if (input.negativeAmortization) {
     const na = input.negativeAmortization;
     assumptions.push(
-      `Payments start at ${money(d(na.startPayment))}. Interest not covered by a payment is added to the balance. Each year the payment rises to the fully amortizing amount, by at most ${d(na.paymentIncreaseCapPercent).toFixed(2)}%. Every ${na.recastEveryMonths} months, or as soon as the balance passes ${d(na.balanceCapPercent).toFixed(0)}% of the original balance, the payment is recast to repay the loan by maturity.`,
+      `Payments start at ${money(d(na.startPayment))}. Interest not covered by a payment is added to the balance. Each year the payment moves toward the fully amortizing amount, by at most ${d(na.paymentIncreaseCapPercent).toFixed(2)}% up or down. Every ${na.recastEveryMonths} months, or as soon as the balance passes ${d(na.balanceCapPercent).toFixed(0)}% of the original balance, the payment is recast to repay the loan by maturity.`,
     );
   }
   if (input.paymentSteps.length > 0) {
@@ -320,6 +326,7 @@ export function calculateValidated(
       financedFees: money(financedFees),
       originationFees: money(originationFees),
       totalFees: money(totalFees),
+      closingCosts: money(closingCosts),
       capitalizedInterest: money(schedule.capitalizedInterest),
       openingBalance: money(schedule.openingBalance),
       regularPayment: money(schedule.regularPayment),

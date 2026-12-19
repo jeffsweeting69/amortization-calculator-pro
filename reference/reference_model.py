@@ -497,8 +497,10 @@ def run(case):
             elif j % na.get("recastEveryMonths", 60) == 0:
                 pay_now = full()
             elif j % 12 == 0:
-                raised = (pay_now * (1 + D(na.get("paymentIncreaseCapPercent", "7.5")) / 100)).quantize(CENT, ROUND_HALF_UP)
-                pay_now = min(full(), raised)
+                cap_ = D(na.get("paymentIncreaseCapPercent", "7.5")) / 100
+                raised = (pay_now * (1 + cap_)).quantize(CENT, ROUND_HALF_UP)
+                lowered = (pay_now * (1 - cap_)).quantize(CENT, ROUND_HALF_UP)
+                pay_now = max(lowered, min(full(), raised))
             sched = pay_now
 
         acc_start = last_actual if daily else ps
@@ -651,6 +653,7 @@ CASES += [dict(PHASE3, **c) for c in [
     {"id": "p3-negam-balance-cap", "loanAmount": "300000", "annualRatePercent": "7", "termMonths": 360, "negativeAmortization": {"startPayment": "1000", "paymentIncreaseCapPercent": "7.5", "balanceCapPercent": "110", "recastEveryMonths": 60}},
     {"id": "p3-negam-recast-60", "loanAmount": "200000", "annualRatePercent": "4", "termMonths": 360, "negativeAmortization": {"startPayment": "600", "paymentIncreaseCapPercent": "7.5", "balanceCapPercent": "125", "recastEveryMonths": 60}},
     {"id": "p3-negam-with-rate-changes", "loanAmount": "250000", "annualRatePercent": "3", "termMonths": 360, "negativeAmortization": {"startPayment": "900", "balanceCapPercent": "115"}, "rateChanges": [{"date": "2027-01-01", "ratePercent": "5.5"}, {"date": "2029-01-01", "ratePercent": "6.75"}]},
+    {"id": "p3-negam-rate-drop-payment-floor", "loanAmount": "300000", "annualRatePercent": "7", "termMonths": 360, "negativeAmortization": {"startPayment": "1900", "balanceCapPercent": "125"}, "rateChanges": [{"date": "2027-06-01", "ratePercent": "2"}]},
     {"id": "p3-graduated-steps", "loanAmount": "250000", "annualRatePercent": "6.5", "termMonths": 360, "paymentSteps": [{"fromPayment": 1, "amount": "1200"}, {"fromPayment": 13, "amount": "1300"}, {"fromPayment": 25, "amount": "1400"}, {"fromPayment": 37, "amount": "1500"}, {"fromPayment": 49, "amount": "1650"}]},
     {"id": "p3-steps-short-balloon", "loanAmount": "20000", "annualRatePercent": "8", "termMonths": 36, "paymentSteps": [{"fromPayment": 1, "amount": "400"}]},
     {"id": "p3-recast-lump", "loanAmount": "300000", "annualRatePercent": "6", "termMonths": 360, "recasts": [{"date": "2031-01-01", "amount": "50000", "fee": "250"}]},
